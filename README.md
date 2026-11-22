@@ -40,6 +40,7 @@ SHERIFF: Hold it right there.   who speaks, then what they say
 ~ He's bluffing.                the player thinking (a subtitle, no bubble)
 @move SHERIFF to center         walk to a mark in the scene; the next line waits
 @enter SHERIFF from right to center   start off screen and walk in
+@exit SHERIFF to right          walk off screen on that side
 @face SHERIFF left              turn at once
 @pose SHERIFF bark flash        a pose from their sprite sheet; "flash" makes it brief
 > "Back off" -> fight           a choice the player can pick, jumping to "fight"
@@ -47,7 +48,7 @@ SHERIFF: Hold it right there.   who speaks, then what they say
 // a note to yourself           ignored by the game
 ```
 
-Add `&` at the end of a `@move` or `@enter` to carry on while they walk. `home` is everyone's starting spot.
+Add `&` at the end of a `@move`, `@enter` or `@exit` to carry on while they walk. `home` is everyone's starting spot.
 
 The full rules are in the game project's `Docs/dialogue-system-spec.md` and `Docs/in-scene-dialogue-spec.md` (thoughts and staging). Those documents are the authority, and this tool follows them.
 
@@ -112,6 +113,7 @@ Newest first. Add an entry for every change: what changed, and why.
 
 | Date | Tag | Change | Why |
 |---|---|---|---|
+| 2026-11-22 | | `@exit NAME to left\|right`: parser, checks, toolbar, Syntax tab, Manual, Stage. A `[pause]` at the end of a line now holds before the next step. The preview wraps between words, not inside them. | The game gained `@exit`; a trailing pause was skipped, so a walk after it started at once; words split across lines |
 | 2026-11-22 | `savepoint-manual` | The Guide becomes a Manual: one scrolling reference, grouped by topic, each entry giving its forms, rules and examples. Contents follow the scroll. No longer opens by itself. | Writers wanted a reference to look things up in, not a step-by-step tutorial |
 | 2026-11-22 | `savepoint-guide` | A Guide: 17 short lessons over the script pane, each example playable on the Stage (without touching the script) or copyable into it. Opens by itself on a first visit. | Writers learn the format by trying it, not from a reference table |
 | 2026-11-22 | `savepoint-in-scene` | `~` thoughts and `@move` / `@enter` / `@face` / `@pose` staging: parser, checks, highlighting, toolbar, Syntax tab. The Stage is now a small scene with bodies, bubbles, subtitles and walks. The Cast list loses its side. | The game replaced portraits with in-scene dialogue |

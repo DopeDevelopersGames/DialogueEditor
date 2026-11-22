@@ -255,6 +255,21 @@ SHERIFF: Didn't think so.`)
 SHERIFF: Not for long.`)
     ]},
 
+    { group: "Staging", title: "Exit", forms: ["@exit NAME to left", "@exit NAME to right", "@exit NAME to right &"], body: [
+      `<ul>
+         <li>Walks NAME off screen on that side. Waits like <code>@move</code>, and takes <code>&amp;</code> too.</li>
+         <li>A later <code>@enter</code> brings them back, from whichever side it names.</li>
+         <li>Before a duel, the end-of-conversation walk brings everyone home, so a duellist who left
+             walks back in. In the hub they stay gone until the hub reloads.</li>
+       </ul>`,
+      ex(`
+SHERIFF: I'll be waiting.
+@exit SHERIFF to right
+~ Finally, some peace.
+@enter SHERIFF from left to center
+SHERIFF: Forgot my hat.`)
+    ]},
+
     { group: "Staging", title: "Face", forms: ["@face NAME left", "@face NAME right"], body: [
       `<ul>
          <li>Turns NAME at once. They keep facing that way until they next walk.</li>
@@ -296,7 +311,7 @@ SHERIFF: Don't make me use this.
 
     { group: "Staging", title: "Running order", forms: [], body: [
       `<ul>
-         <li><b>Staging</b> (<code>@move</code>, <code>@enter</code>, <code>@face</code>,
+         <li><b>Staging</b> (<code>@move</code>, <code>@enter</code>, <code>@exit</code>, <code>@face</code>,
              <code>@pose</code>) happens exactly where it's written, between the lines around it.</li>
          <li><b>Consequences</b> (<code>@tag</code>, <code>@untag</code>, <code>@perk</code>,
              <code>@grant</code>, <code>@timer</code>) happen the moment the section starts, wherever

@@ -199,6 +199,12 @@ test("staging commands read their actor, mark, side and pose", () => {
   assert.deepEqual([flash.pose, flash.flash], ["shoot", true]);
 });
 
+test("@exit reads its actor and side, and takes &", () => {
+  const [a, b] = steps("@exit SHERIFF to Right\n@exit X to left &");
+  assert.deepEqual([a.op, a.actor, a.side, a.mark, a.blocks], ["exit", "SHERIFF", "right", null, true]);
+  assert.deepEqual([b.side, b.blocks], ["left", false]);
+});
+
 test("a trailing & stops a walk blocking, written apart or attached", () => {
   const [a, b] = steps("@move X to left &\n@enter X from left to right&");
   assert.equal(a.blocks, false);
@@ -208,13 +214,13 @@ test("a trailing & stops a walk blocking, written apart or attached", () => {
 test("& on @face or @pose is ignored with a warning", () => {
   const conv = parseConversation("@face X left &");
   assert.equal(conv.nodes[0].steps[0].blocks, true);
-  assert.match(conv.warns[0].msg, /only applies to @move and @enter/);
+  assert.match(conv.warns[0].msg, /only applies to @move, @enter and @exit/);
 });
 
 test("malformed staging is dropped as an error", () => {
   for (const bad of ["@move X center", "@enter X to center", "@enter X from up to center",
                      "@face X", "@face X north", "@pose X", "@pose X flash", "@pose X bark loud",
-                     "@move X & to center", "@move"]) {
+                     "@move X & to center", "@move", "@exit X", "@exit X left", "@exit X to up"]) {
     const conv = parseConversation(bad);
     assert.equal(conv.nodes[0].steps.length, 0, bad);
     assert.equal(conv.warns[0].sev, "err", bad);

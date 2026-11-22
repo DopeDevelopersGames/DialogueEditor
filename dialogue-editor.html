@@ -371,6 +371,7 @@ button:disabled:hover { background: var(--surface2); border-color: var(--line); 
 .textbox { font-size: 15px; line-height: 1.5; overflow-wrap: break-word; }
 .textbox .ch { display: inline-block; white-space: pre; will-change: transform; }
 .textbox .ch.sp { display: inline; will-change: auto; }
+.textbox .word { white-space: nowrap; }
 .textbox .hidden { visibility: hidden; }
 .textbox .empty { color: #9A9086; font-style: italic; font-size: 14px; }
 .scene.prompting .textbox::after { content: " ▾"; color: var(--brass-dim); }
@@ -704,6 +705,7 @@ button:disabled:hover { background: var(--surface2); border-color: var(--line); 
           <span class="grouplabel">Staging</span>
           <button data-snip="move" title="Walk to a mark; the next line waits until they arrive">move</button>
           <button data-snip="enter" title="Start off screen and walk in to a mark">enter</button>
+          <button data-snip="exit" title="Walk off screen on one side">exit</button>
           <button data-snip="face">face</button>
           <button data-snip="pose" title="Hold a pose; add flash for a one-off gesture">pose</button>
         </div>
@@ -1184,7 +1186,8 @@ $("tab-syntax").innerHTML = `
   <tr><td>@move NAME to MARK</td><td>Walks NAME to a mark in the scene. The next line waits until they arrive.</td></tr>
   <tr><td>@move NAME to home</td><td><code>home</code> is their duel position, or their spot in the hub.</td></tr>
   <tr><td>@enter NAME from right to MARK</td><td>NAME starts off screen on that side (<code>left</code> or <code>right</code>) and walks in when this runs. Waits like <code>@move</code>.</td></tr>
-  <tr><td>… &amp;</td><td>Last on <code>@move</code> or <code>@enter</code>: the script carries on while they walk.</td></tr>
+  <tr><td>@exit NAME to right</td><td>Walks NAME off screen on that side. Waits like <code>@move</code>. A later <code>@enter</code> brings them back.</td></tr>
+  <tr><td>… &amp;</td><td>Last on <code>@move</code>, <code>@enter</code> or <code>@exit</code>: the script carries on while they walk.</td></tr>
   <tr><td>@face NAME left</td><td>Turns NAME at once. <code>left</code> or <code>right</code>.</td></tr>
   <tr><td>@pose NAME bark</td><td>Shows a slice from their sheet and holds it, until another pose, a walk, or <code>@pose NAME idle</code>.</td></tr>
   <tr><td>@pose NAME bark flash</td><td>A one-off gesture: shows briefly, then settles back. Doesn't wait.</td></tr></table>
@@ -1317,6 +1320,7 @@ const SPARE_MARKS = [40, 60, 12, 88, 33, 67, 5, 95];   // stand-ins for marks on
 const PLAYER_HOME = 35, HOMES = [65, 85, 15, 50];      // duel positions, then extra bodies
 const WALK_SPEED = 3 / 17.78 * 100;    // DialogueActor.walkSpeed over the wide view's width, in %/s
 const OFFSCREEN = 7;                   // how far past the edge an @enter waits, in %
+const offscreenX = (side) => (side === "left" ? -OFFSCREEN : 100 + OFFSCREEN);
 const POSE_FLASH_SECONDS = 0.18;       // CharacterVisuals.poseHoldSeconds
 const NO_COLOUR = "#9A9086";
 
@@ -1343,7 +1347,8 @@ function buildScene(startLine) {
   const entrances = new Map();
   stage.conv.nodes.forEach((nd) => nd.steps.forEach((s) => {
     keys.push(s.op ? s.actor : s.who);
-    if (s.op === "enter" && !entrances.has(s.actor.toLowerCase())) entrances.set(s.actor.toLowerCase(), s);
+    // Off screen at the start only if their first @enter/@exit is an @enter.
+    if ((s.op === "enter" || s.op === "exit") && !entrances.has(s.actor.toLowerCase())) entrances.set(s.actor.toLowerCase(), s);
     if (s.mark && s.mark.toLowerCase() !== HOME_MARK && !marks.has(s.mark.toLowerCase()))
       marks.set(s.mark.toLowerCase(), SPARE_MARKS[(marks.size - 3) % SPARE_MARKS.length]);
   }));
@@ -1356,7 +1361,7 @@ function buildScene(startLine) {
     const a = { key, home, x: home, target: null, facing: "", held: null, flash: null, flashUntil: 0, offstage: false, endFacing: null };
     a.facing = inward(a);
     const e = entrances.get(key.toLowerCase());
-    if (e && e.line >= startLine) { a.offstage = true; a.x = e.side === "left" ? -OFFSCREEN : 100 + OFFSCREEN; }
+    if (e && e.op === "enter" && e.line >= startLine) { a.offstage = true; a.x = offscreenX(e.side); }
     stage.actors.set(key.toLowerCase(), a);
   });
   stage.marks = marks;
@@ -1485,8 +1490,15 @@ function runStaging(s) {
     } else a.held = s.pose.toLowerCase() === "idle" ? null : s.pose;
     return false;
   }
-  if (s.op === "enter") a.offstage = false;
-  walk(a, s.mark.toLowerCase() === HOME_MARK ? a.home : stage.marks.get(s.mark.toLowerCase()));
+  if (s.op === "exit") {
+    a.offstage = true;
+    walk(a, offscreenX(s.side));
+  } else {
+    // An @enter re-places them on its own side, in case they last left by the other.
+    if (s.op === "enter" && a.offstage) a.x = offscreenX(s.side);
+    a.offstage = false;
+    walk(a, s.mark.toLowerCase() === HOME_MARK ? a.home : stage.marks.get(s.mark.toLowerCase()));
+  }
   if (!s.blocks || a.target === null) return false;
   stage.blocker = a; stage.hops = 0;
   setPrompt(false);
@@ -1515,10 +1527,19 @@ function showLine(l) {
     // They also never show motion, which matches Unity exactly: the animator skips !isVisible
     // characters, and whitespace is precisely what that means there.
     const sp = ch === " ";
-    return `<span class="ch${sp ? " sp" : ""} hidden" data-i="${i}"` +
-           `${s.length ? ` style="${s.join(";")}"` : ""}>${sp ? " " : esc(ch)}</span>`;
-  }).join("");
-  showText(spans || '<span class="empty">(empty line)</span>', l.thought ? null : actorOf(l.who));
+    const span = `<span class="ch${sp ? " sp" : ""} hidden" data-i="${i}"` +
+                 `${s.length ? ` style="${s.join(";")}"` : ""}>${sp ? " " : esc(ch)}</span>`;
+    return { sp, span };
+  });
+  // Letters grouped into words, so lines break between words as TMP's do, never inside one.
+  let html = "", word = "";
+  spans.forEach(({ sp, span }) => {
+    if (!sp) { word += span; return; }
+    if (word) html += `<span class="word">${word}</span>`;
+    html += span; word = "";
+  });
+  if (word) html += `<span class="word">${word}</span>`;
+  showText(html || '<span class="empty">(empty line)</span>', l.thought ? null : actorOf(l.who));
   drawActors();
   if (!l.t.visible) revealComplete();
   updateWhere();
@@ -1581,9 +1602,13 @@ function finish() {
 
 function advance() {
   if (!stage.playing || stage.waiting || stage.blocker) return;
-  const l = stage.cur;
-  if (l && stage.revealed < l.t.visible) return revealAll();
+  if (revealing()) return revealAll();
   runSteps(stage.conv.nodes[stage.node], stage.step + 1);
+}
+
+// Still typing, or holding a [pause] written at the very end of the line. Same as DialogueRunner.
+function revealing() {
+  return !!stage.cur && (stage.revealed < stage.cur.t.visible || stage.pauseLeft > 0);
 }
 
 function revealAll() {
@@ -1666,9 +1691,11 @@ function frame(now) {
 
   if (stage.playing && stage.cur && !stage.waiting) {
     const t = stage.cur.t;
-    if (stage.revealed < t.visible) {
-      if (stage.pauseLeft > 0) stage.pauseLeft -= dt;
-      else if (!takePause()) {
+    if (revealing()) {
+      if (stage.pauseLeft > 0) {
+        stage.pauseLeft -= dt;
+        if (!revealing()) revealComplete();
+      } else if (!takePause()) {
         let mul = 1;
         t.speeds.forEach((s) => { if (stage.revealed >= s.first && stage.revealed <= s.last) mul *= s.mul; });
         stage.acc += dt * CHARS_PER_SECOND * mul;
@@ -1677,7 +1704,7 @@ function frame(now) {
           if (takePause()) break;
         }
         applyReveal();
-        if (stage.revealed >= t.visible) revealComplete();
+        if (!revealing()) revealComplete();
       }
     }
   }
@@ -1889,6 +1916,7 @@ const SNIPPETS = {
   thought: () => insertAt("\n~ \n", 1),
   move:   () => insertAt(`\n@move ${stagedName()} to center\n`, 1),
   enter:  () => insertAt(`\n@enter ${stagedName()} from right to center\n`, 1),
+  exit:   () => insertAt(`\n@exit ${stagedName()} to right\n`, 1),
   face:   () => insertAt(`\n@face ${stagedName()} left\n`, 1),
   pose:   () => insertAt(`\n@pose ${stagedName()} bark flash\n`, 1),
   tag:    () => insertAt("\n@tag name\n", 1),

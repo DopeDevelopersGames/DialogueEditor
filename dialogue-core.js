@@ -19,7 +19,7 @@
   const SEEN_PREFIX = "seen:";
   const PLAYER = "{PLAYER}", ENEMY = "{ENEMY}";
   // Staging runs in file order with the lines; the other directives fire on node entry.
-  const STAGING = ["move", "enter", "face", "pose"];
+  const STAGING = ["move", "enter", "exit", "face", "pose"];
   const HOME_MARK = "home";
   const isLine = (step) => !step.op;
   const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
@@ -159,7 +159,8 @@
     return -1;
   }
 
-  /* '@move NAME to MARK', '@enter NAME from left|right to MARK', '@face NAME left|right',
+  /* '@move NAME to MARK', '@enter NAME from left|right to MARK', '@exit NAME to left|right',
+     '@face NAME left|right',
      '@pose NAME POSE [flash]', each with an optional trailing '&'. Mirrors DialogueParser.ReadStaging. */
   function readStaging(op, arg, n, warn) {
     const tokens = arg.split(/\s+/).filter(Boolean);
@@ -172,8 +173,8 @@
         warn(n, `Text after <code>&amp;</code> in <code>@${op}</code>. <code>&amp;</code> must come last. Dropped.`, "err");
         return null;
       }
-      if (op !== "move" && op !== "enter")
-        warn(n, `<code>&amp;</code> only applies to @move and @enter. Ignored on <code>@${op}</code>.`);
+      if (op !== "move" && op !== "enter" && op !== "exit")
+        warn(n, `<code>&amp;</code> only applies to @move, @enter and @exit. Ignored on <code>@${op}</code>.`);
       else blocks = false;
       tokens[amp] = tok.slice(0, -1);
       if (!tokens[amp]) tokens.splice(amp, 1);
@@ -199,6 +200,11 @@
         return malformed("@enter NAME from left|right to MARK");
       const s = side(tokens[2], "@enter");
       return s && step({ side: s, mark: tokens[4] });
+    }
+    if (op === "exit") {
+      if (tokens.length !== 3 || !same(tokens[1], "to")) return malformed("@exit NAME to left|right");
+      const s = side(tokens[2], "@exit");
+      return s && step({ side: s });
     }
     if (op === "face") {
       if (tokens.length !== 2) return malformed("@face NAME left|right");
@@ -326,7 +332,7 @@
           if (s) cur.steps.push(s);
           return;
         }
-        warn(n, `Unknown directive <code>@${esc(name)}</code>. Known: @tag, @untag, @perk, @grant, @timer, @move, @enter, @face, @pose.`, "err");
+        warn(n, `Unknown directive <code>@${esc(name)}</code>. Known: @tag, @untag, @perk, @grant, @timer, @move, @enter, @exit, @face, @pose.`, "err");
         return;
       }
 
@@ -633,7 +639,7 @@
         continue;
       }
 
-      if (/^@(tag|untag|perk|grant|timer|move|enter|face|pose)\b/i.test(t)) {
+      if (/^@(tag|untag|perk|grant|timer|move|enter|exit|face|pose)\b/i.test(t)) {
         ensureStartNode();
         output.push(t);
         continue;
