@@ -568,11 +568,55 @@ button:disabled:hover { background: var(--surface2); border-color: var(--line); 
 }
 .toast.up { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+/* ------------------------------------------------------------------ guide
+   Covers the script pane only, so the Stage stays in view while an example plays. */
+.scriptpane { position: relative; }
+.guide {
+  position: absolute; inset: 0; z-index: 20; background: var(--surface);
+  display: grid; grid-template-columns: 190px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+}
+.guide[hidden] { display: none; }
+.guide .panehead { grid-column: 1 / -1; }
+.guidetoc { overflow: auto; padding: 4px 0 14px; background: var(--bg); border-right: 1px solid var(--line); }
+.guidetoc h5 {
+  margin: 12px 14px 4px; font-size: 10px; text-transform: uppercase; letter-spacing: 1.2px;
+  color: var(--faint); font-weight: 700;
+}
+.guidetoc button {
+  display: block; width: 100%; text-align: left; border: 0; border-radius: 0;
+  background: transparent; padding: 5px 14px; font-weight: 500; font-size: 13.5px;
+}
+.guidetoc button[aria-current="true"] { background: var(--brass-soft); font-weight: 700; box-shadow: inset 3px 0 var(--brass); }
+.guidebody { overflow: auto; padding: 16px 24px 28px; font-size: 15px; line-height: 1.6; }
+.guidebody > * { max-width: 680px; }
+.guidebody h3 { margin: 0 0 8px; font-family: "Passion One", Barlow, sans-serif; font-size: 27px; font-weight: 400; letter-spacing: .3px; }
+.guidebody p { margin: 0 0 10px; }
+.guidebody ul, .guidebody ol { margin: 0 0 10px; padding-left: 22px; }
+.guidebody li { margin-bottom: 3px; }
+.guidebody code, .guidebody kbd {
+  font-family: "IBM Plex Mono", monospace; font-size: 12.5px;
+  background: var(--surface2); padding: 1px 5px; border-radius: 3px;
+}
+.ex { margin: 12px 0 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); overflow: hidden; }
+.ex pre {
+  margin: 0; padding: 10px 13px; white-space: pre-wrap; overflow-wrap: break-word;
+  font-family: "IBM Plex Mono", monospace; font-size: 13px; line-height: 1.6;
+}
+.exbar { display: flex; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--line); background: var(--surface); }
+.exbar button { padding: 3px 11px; font-size: 12px; }
+.ex.bad { border-color: var(--err); }
+.ex .exlabel { padding: 7px 13px 0; font-size: 10px; text-transform: uppercase; letter-spacing: 1.1px; font-weight: 700; color: var(--err); }
+.ex .verdict { padding: 7px 13px; border-top: 1px solid var(--line); background: var(--err-soft); font-size: 13.5px; }
+.ex .verdict b { font-size: 10px; text-transform: uppercase; letter-spacing: 1.1px; color: var(--muted); }
+.guidenav { display: flex; justify-content: space-between; gap: 10px; margin-top: 22px; }
+
 @media (max-width: 940px) {
   .app { height: auto; }
   .main { grid-template-columns: 1fr; }
   .editorwrap { height: 460px; }
   .desk { height: 420px; }
+  .guide { grid-template-columns: 1fr; }
+  .guidetoc { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition-duration: .01ms !important; }
@@ -621,6 +665,7 @@ button:disabled:hover { background: var(--surface2); border-color: var(--line); 
       <span class="ext">.txt</span>
     </div>
     <div class="spacer"></div>
+    <button id="btn-guide" class="ghost" title="How to write a script, with examples to play">Guide</button>
     <button id="btn-open" class="ghost">Open .txt</button>
     <button id="btn-download" class="ghost">Download .txt</button>
     <input id="file-open" type="file" accept=".txt,text/plain" hidden>
@@ -632,7 +677,7 @@ button:disabled:hover { background: var(--surface2); border-color: var(--line); 
 
   <div class="main">
     <!-- ------------------------------------------------------- script -->
-    <section class="pane">
+    <section class="pane scriptpane">
       <div class="panehead">Script <span class="count" id="stat-lines"></span></div>
       <div class="toolbar">
         <div class="group">
@@ -718,6 +763,15 @@ button:disabled:hover { background: var(--surface2); border-color: var(--line); 
           <textarea id="source" class="code-shared" spellcheck="false"
                     aria-label="Dialogue script"></textarea>
         </div>
+      </div>
+      <div class="guide" id="guide" role="dialog" aria-label="Guide" hidden>
+        <div class="panehead">
+          Guide <span class="count">how to write a script</span>
+          <div class="spacer"></div>
+          <button id="btn-guide-close" class="ghost" style="padding:3px 9px;font-size:11.5px" title="Close (Esc)">Close</button>
+        </div>
+        <nav class="guidetoc" id="guidetoc" aria-label="Lessons"></nav>
+        <article class="guidebody" id="guidebody"></article>
       </div>
     </section>
 
@@ -856,6 +910,7 @@ button:disabled:hover { background: var(--surface2); border-color: var(--line); 
 <div class="toast" id="toast"></div>
 
 <script src="dialogue-core.js"></script>
+<script src="dialogue-guide.js"></script>
 <script>
 "use strict";
 
@@ -1092,6 +1147,8 @@ function renderCast() {
 }
 
 $("tab-syntax").innerHTML = `
+  <p class="hint">A quick reference. New to the format? <button class="ghost" id="btn-syntax-guide"
+  style="padding:2px 9px;font-size:12px">Open the Guide</button> for lessons with examples you can play.</p>
   <h4>Structure</h4><table>
   <tr><td># label</td><td>Starts a node. Only jump targets need one — everything else falls through to the next node.</td></tr>
   <tr><td>SPEAKER: text</td><td>One line, one keypress. Several to a node is normal.</td></tr>
@@ -1258,7 +1315,7 @@ const stage = {
   playing: false, node: 0, step: 0, revealed: 0, acc: 0,
   pauseLeft: 0, pauseAt: 0, tags: new Set(), waiting: false, prompt: false, hops: 0,
   timeLeft: 0, timeTotal: 0, cur: null, speaker: null, blocker: null, hits: [], last: 0,
-  actors: new Map(), marks: new Map(),
+  actors: new Map(), marks: new Map(), conv: null, example: null,
   from: null      // where Restart goes back to: null for the top, else a locateLine result
 };
 
@@ -1275,7 +1332,7 @@ function buildScene(startLine) {
   const keys = [PLAYER];
   const marks = new Map(Object.entries(MARKS));
   const entrances = new Map();
-  conv.nodes.forEach((nd) => nd.steps.forEach((s) => {
+  stage.conv.nodes.forEach((nd) => nd.steps.forEach((s) => {
     keys.push(s.op ? s.actor : s.who);
     if (s.op === "enter" && !entrances.has(s.actor.toLowerCase())) entrances.set(s.actor.toLowerCase(), s);
     if (s.mark && s.mark.toLowerCase() !== HOME_MARK && !marks.has(s.mark.toLowerCase()))
@@ -1355,17 +1412,19 @@ function walk(a, x) {
   a.facing = x > a.x ? "right" : "left";
 }
 
-function startPlay(from) {
-  if (!conv || !conv.nodes.length) return;
+// Plays the script, or `example` (a Guide example) without touching the script.
+function startPlay(from, example) {
+  const c = example ? parseConversation(example) : conv;
+  if (!c || !c.nodes.length) return;
   // A stale start point (the script changed under it) falls back to the top.
-  if (from && !conv.nodes[from.node]) from = null;
+  if (from && !c.nodes[from.node]) from = null;
   Object.assign(stage, {
     playing: true, node: 0, step: 0, revealed: 0, acc: 0, pauseLeft: 0, pauseAt: 0,
     tags: new Set(), waiting: false, hops: 0, timeLeft: 0, timeTotal: 0, cur: null, blocker: null,
-    last: performance.now(), from: from || null
+    last: performance.now(), from: from || null, conv: c, example: example || null
   });
   setPrompt(false);
-  const start = from ? (conv.nodes[from.node].steps[from.step] || conv.nodes[from.node]).line : 0;
+  const start = from ? (stage.conv.nodes[from.node].steps[from.step] || stage.conv.nodes[from.node]).line : 0;
   buildScene(start);
   showText("", null);
   if (!from) return enterNode(0);
@@ -1385,8 +1444,8 @@ function playFromCursor() {
 
 // `hops` counts nodes passed with nothing shown, so a loop of empty nodes can't hang the page.
 function enterNode(i, at) {
-  const nd = conv.nodes[i];
-  if (!nd || ++stage.hops > conv.nodes.length + 1) return finish();
+  const nd = stage.conv.nodes[i];
+  if (!nd || ++stage.hops > stage.conv.nodes.length + 1) return finish();
   stage.node = i;
   nd.tags.forEach((t) => stage.tags.add(t));
   nd.untags.forEach((t) => stage.tags.delete(t));
@@ -1483,19 +1542,19 @@ function offer(nd, avail) {
 
 function take(c) {
   $("timerrail").hidden = true; stage.timeTotal = 0;
-  if (!c.target) return stage.node + 1 < conv.nodes.length ? enterNode(stage.node + 1) : finish();
+  if (!c.target) return stage.node + 1 < stage.conv.nodes.length ? enterNode(stage.node + 1) : finish();
   goTo(c.target);
 }
 
 function exitNode(nd) {
   if (nd.ends) return finish();
   if (nd.jump) return goTo(nd.jump);
-  return stage.node + 1 < conv.nodes.length ? enterNode(stage.node + 1) : finish();
+  return stage.node + 1 < stage.conv.nodes.length ? enterNode(stage.node + 1) : finish();
 }
 
 function goTo(label) {
   if (!label || label.toLowerCase() === "end") return finish();
-  const i = conv.byLabel.get(label.toLowerCase());
+  const i = stage.conv.byLabel.get(label.toLowerCase());
   if (i === undefined) return finish();
   enterNode(i);
 }
@@ -1515,7 +1574,7 @@ function advance() {
   if (!stage.playing || stage.waiting || stage.blocker) return;
   const l = stage.cur;
   if (l && stage.revealed < l.t.visible) return revealAll();
-  runSteps(conv.nodes[stage.node], stage.step + 1);
+  runSteps(stage.conv.nodes[stage.node], stage.step + 1);
 }
 
 function revealAll() {
@@ -1527,7 +1586,7 @@ function revealAll() {
 
 // Options only after a full reveal. Staging after the last line runs first, so it lands before them.
 function revealComplete() {
-  const nd = conv.nodes[stage.node];
+  const nd = stage.conv.nodes[stage.node];
   if (!nd) return;
   const lastLine = !nd.steps.slice(stage.step + 1).some(isLine);
   if (lastLine && nd.choices.some((c) => !c.gate || (stage.tags.has(c.gate) !== c.neg)))
@@ -1549,10 +1608,10 @@ function paintTags() {
 }
 
 function updateWhere() {
-  const nd = conv && conv.nodes[stage.node];
+  const nd = stage.conv && stage.conv.nodes[stage.node];
   const line = nd ? nd.steps.slice(0, stage.step + 1).filter(isLine).length : 0;
   $("stage-where").textContent = stage.playing && nd
-    ? `${nd.label ? "# " + nd.label : "opening"} · line ${Math.max(1, line)}/${Math.max(1, nd.lines.length)}` +
+    ? `${stage.example ? "guide example · " : ""}${nd.label ? "# " + nd.label : "opening"} · line ${Math.max(1, line)}/${Math.max(1, nd.lines.length)}` +
       (stage.blocker ? ` · ${stage.blocker.key} walking` : "")
     : "";
 }
@@ -1573,7 +1632,7 @@ function moveActors(dt, now) {
   const b = stage.blocker;
   if (stage.playing && b && b.target === null) {
     stage.blocker = null;
-    runSteps(conv.nodes[stage.node], stage.step + 1);
+    runSteps(stage.conv.nodes[stage.node], stage.step + 1);
   }
 }
 
@@ -1618,7 +1677,7 @@ function frame(now) {
     stage.timeLeft -= dt;
     $("timerfill").style.width = Math.max(0, (stage.timeLeft / stage.timeTotal) * 100) + "%";
     if (stage.timeLeft <= 0) {
-      const nd = conv.nodes[stage.node];
+      const nd = stage.conv.nodes[stage.node];
       stage.waiting = false; stage.timeTotal = 0;
       $("picks").innerHTML = ""; $("timerrail").hidden = true;
       goTo(nd.timerTo);
@@ -2178,7 +2237,7 @@ $("fid").addEventListener("input", () => { refreshExport(); save(); });
 
 $("btn-play").addEventListener("click", () => startPlay());
 $("btn-play-line").addEventListener("click", playFromCursor);
-$("btn-restart").addEventListener("click", () => startPlay(stage.from));
+$("btn-restart").addEventListener("click", () => startPlay(stage.from, stage.example));
 $("btn-skip").addEventListener("click", () => (stage.waiting ? null : advance()));
 $("btn-undo").addEventListener("click", undo);
 $("btn-redo").addEventListener("click", redo);
@@ -2230,6 +2289,7 @@ document.addEventListener("keydown", (e) => {
   // textarea and still expects Ctrl+Z to take back their last edit. The textarea has its own
   // handler, so skip it here to avoid running twice.
   if (e.key === "Escape" && !pausePanel.hidden) { togglePausePanel(false); return; }
+  if (e.key === "Escape" && !$("guide").hidden) { openGuide(false); return; }
   // With the pause panel open, 1–9 insert that pause of the profile (not while typing in it).
   if (!pausePanel.hidden && !pauseEditing && /^[1-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey &&
       !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) {
@@ -2313,6 +2373,76 @@ function toast(msg) {
   toastTimer = setTimeout(() => t.classList.remove("up"), 2600);
 }
 
+/* ------------------------------------------------------------ guide
+   Lessons from dialogue-guide.js. Examples play on the Stage without touching the script, and
+   a mistake example shows what Checks says about it. Opens by itself on a writer's first visit. */
+const { GUIDE } = DialogueGuide;
+const GUIDE_KEY = "tenpaces.dialogue.guide.v1";
+let guideAt = 0;
+
+function saveGuide() {
+  try { localStorage.setItem(GUIDE_KEY, JSON.stringify({ at: guideAt })); } catch (e) { /* see save() */ }
+}
+
+function openGuide(open) {
+  $("guide").hidden = !open;
+  if (open) renderGuide();
+  saveGuide();
+}
+
+function showLesson(i) {
+  guideAt = Math.max(0, Math.min(i, GUIDE.length - 1));
+  renderGuide();
+  saveGuide();
+}
+
+function renderGuide() {
+  let group = "";
+  $("guidetoc").innerHTML = GUIDE.map((l, i) =>
+    (l.group !== group ? `<h5>${esc(group = l.group)}</h5>` : "") +
+    `<button data-go="${i}"${i === guideAt ? ' aria-current="true"' : ""}>${esc(l.title)}</button>`).join("");
+
+  const lesson = GUIDE[guideAt], prev = GUIDE[guideAt - 1], next = GUIDE[guideAt + 1];
+  const examples = [];
+  const body = lesson.body.map((part) => {
+    if (typeof part === "string") return part;
+    const n = examples.push(part.ex) - 1;
+    const code = `<pre>${part.ex.split("\n").map(highlightLine).join("\n")}</pre>`;
+    if (!part.bad)
+      return `<div class="ex">${code}<div class="exbar">
+        <button class="primary" data-play="${n}">▶ Play</button>
+        <button data-copy="${n}">Copy into script</button></div></div>`;
+    const said = validate(parseConversation(part.ex), cast).map((w) => `<div>${w.msg}</div>`).join("");
+    return `<div class="ex bad"><div class="exlabel">Mistake</div>${code}
+      <div class="verdict"><b>Checks says</b>${said}</div></div>`;
+  }).join("");
+
+  $("guidebody").innerHTML = `<h3>${esc(lesson.title)}</h3>${body}
+    <div class="guidenav">
+      ${prev ? `<button data-go="${guideAt - 1}">← ${esc(prev.title)}</button>` : "<span></span>"}
+      ${next ? `<button class="primary" data-go="${guideAt + 1}">${esc(next.title)} →</button>` : ""}
+    </div>`;
+  $("guidebody").scrollTop = 0;
+
+  $("guide").querySelectorAll("[data-go]").forEach((b) =>
+    b.addEventListener("click", () => showLesson(+b.dataset.go)));
+  $("guidebody").querySelectorAll("[data-play]").forEach((b) =>
+    b.addEventListener("click", () => {
+      b.blur();                         // so Space advances the Stage rather than pressing Play again
+      startPlay(null, examples[+b.dataset.play]);
+    }));
+  $("guidebody").querySelectorAll("[data-copy]").forEach((b) =>
+    b.addEventListener("click", () => {
+      openGuide(false);
+      insertAt("\n" + examples[+b.dataset.copy] + "\n");
+      toast("Example added at your cursor. Ctrl+Z takes it out again.");
+    }));
+}
+
+$("btn-guide").addEventListener("click", () => openGuide($("guide").hidden));
+$("btn-guide-close").addEventListener("click", () => openGuide(false));
+$("btn-syntax-guide").addEventListener("click", () => openGuide(true));
+
 if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) effectsOn = false;
 
 if (!load()) srcEl.value = SAMPLE;
@@ -2322,6 +2452,12 @@ renderCast();
 renderColour();
 renderPausePanel();
 recompute();
+
+try {
+  const g = JSON.parse(localStorage.getItem(GUIDE_KEY));
+  if (g) guideAt = Math.max(0, Math.min(g.at | 0, GUIDE.length - 1));
+  else openGuide(true);
+} catch (e) { /* storage blocked: the Guide stays a button away */ }
 requestAnimationFrame(frame);
 </script>
 
