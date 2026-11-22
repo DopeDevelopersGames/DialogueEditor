@@ -16,7 +16,7 @@ Your work is saved automatically in the browser. It is only on this computer and
 
 | I want to... | Use |
 |---|---|
-| Learn how to write a script | **Guide**: short lessons, each with an example to play or copy |
+| Look up how to write something | **Manual**: every rule of the script format, each with an example to play or copy |
 | Turn a Google Doc or Word draft into a script | **Import Google Doc**. Paste, review the notes, press **Replace script** |
 | Open or save a script file | **Open .txt** / **Download .txt** |
 | Undo a mistake, including an import | **Ctrl+Z** |
@@ -58,11 +58,11 @@ dialogue-editor.html   the page: layout, styling, buttons, preview stage, saving
 index.html             forwards GitHub Pages' root URL to dialogue-editor.html
 .nojekyll              tells GitHub Pages to serve files as-is
 dialogue-core.js       the logic: parser, validator, converter. No page code, so it can be tested
-dialogue-guide.js      the Guide's lessons and examples, as data
+dialogue-manual.js     the Manual: entries and examples, as data
 tests/                 automated tests (Node's built-in test runner)
   converter.test.js    "this pasted text must become this script" cases
   parser.test.js       parser and validator checks
-  guide.test.js        every Guide example plays cleanly; every "mistake" shows exactly one check
+  manual.test.js       every Manual example plays cleanly; every "mistake" shows exactly one check
   fixtures/            sample scripts; real_*.txt are copies of the game's own scripts
 ```
 
@@ -82,7 +82,7 @@ npm test
 ### Changing things safely
 
 - **A converter bug:** add a case to `CASES` in `tests/converter.test.js` first, watch it fail, then fix `dialogue-core.js`.
-- **A grammar change:** change the game's spec and C# parser first, then mirror it in `dialogue-core.js` and add a parser test. Then update the Guide's lesson in `dialogue-guide.js` and the Syntax tab.
+- **A grammar change:** change the game's spec and C# parser first, then mirror it in `dialogue-core.js` and add a parser test. Then update its Manual entry in `dialogue-manual.js` and the Syntax tab.
 - **Comments:** keep them short, two lines at most.
 - **Don't edit the TenPaces project from here.** This tool only reads from it.
 - **One change at a time**, each with passing tests, then a savepoint tag.
@@ -112,6 +112,7 @@ Newest first. Add an entry for every change: what changed, and why.
 
 | Date | Tag | Change | Why |
 |---|---|---|---|
+| 2026-11-22 | `savepoint-manual` | The Guide becomes a Manual: one scrolling reference, grouped by topic, each entry giving its forms, rules and examples. Contents follow the scroll. No longer opens by itself. | Writers wanted a reference to look things up in, not a step-by-step tutorial |
 | 2026-11-22 | `savepoint-guide` | A Guide: 17 short lessons over the script pane, each example playable on the Stage (without touching the script) or copyable into it. Opens by itself on a first visit. | Writers learn the format by trying it, not from a reference table |
 | 2026-11-22 | `savepoint-in-scene` | `~` thoughts and `@move` / `@enter` / `@face` / `@pose` staging: parser, checks, highlighting, toolbar, Syntax tab. The Stage is now a small scene with bodies, bubbles, subtitles and walks. The Cast list loses its side. | The game replaced portraits with in-scene dialogue |
 | 2026-11-04 | | `index.html` redirect and `.nojekyll` | GitHub Pages showed the README instead of the editor |
