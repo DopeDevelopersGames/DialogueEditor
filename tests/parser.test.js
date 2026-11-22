@@ -12,11 +12,11 @@ const fs = require("node:fs");
 const path = require("node:path");
 const core = require("../dialogue-core.js");
 
-const { parseEffects, parseConversation, validate, speakerColon, isEffectTag } = core;
+const { parseEffects, parseConversation, validate, locateLine, speakerColon, isEffectTag } = core;
 
 const CAST = [
-  { key: "SHERIFF", side: "Right", colour: "#c8643c" },
-  { key: "{PLAYER}", side: "Left", colour: "#e8e6e0" }
+  { key: "SHERIFF", colour: "#c8643c" },
+  { key: "{PLAYER}", colour: "#e8e6e0" }
 ];
 
 const messages = (issues) => issues.map((i) => i.msg);
@@ -161,6 +161,88 @@ test("a speaker missing from the cast is a warning, but {ENEMY} is always fine",
   const issues = validate(conv, CAST);
   assert.equal(issues.length, 1);
   assert.match(issues[0].msg, /STRANGER/);
+});
+
+// ---- thoughts and staging (in-scene-dialogue-spec.md §3) -------------------
+
+const steps = (src) => parseConversation(src).nodes[0].steps;
+
+test("the spec's staged example parses cleanly, in file order", () => {
+  const src = fs.readFileSync(path.join(__dirname, "fixtures", "staged_example.txt"), "utf8");
+  const conv = parseConversation(src);
+  assert.deepEqual(conv.warns, []);
+  assert.deepEqual(conv.nodes[0].steps.map((s) => s.op || (s.thought ? "~" : s.who)),
+    ["{PLAYER}", "~", "enter", "pose", "SHERIFF", "move", "{PLAYER}", "face", "SHERIFF", "face", "pose"]);
+  assert.equal(conv.nodes[0].lines.length, 5);
+});
+
+test("a thought is a {PLAYER} line marked as a thought, with effects", () => {
+  const [s] = steps("~ Too [shake]quiet[/shake].");
+  assert.equal(s.who, "{PLAYER}");
+  assert.equal(s.thought, true);
+  assert.equal(s.t.effects[0].kind, "shake");
+});
+
+test("an empty thought warns but still takes a press", () => {
+  const conv = parseConversation("~");
+  assert.equal(conv.nodes[0].steps.length, 1);
+  assert.match(conv.warns[0].msg, /empty thought/);
+});
+
+test("staging commands read their actor, mark, side and pose", () => {
+  const [move, enter, face, pose, flash] =
+    steps("@move SHERIFF to center\n@enter {ENEMY} FROM Right to home\n@face X left\n@pose X bark\n@pose X shoot flash");
+  assert.deepEqual([move.op, move.actor, move.mark, move.blocks], ["move", "SHERIFF", "center", true]);
+  assert.deepEqual([enter.op, enter.actor, enter.side, enter.mark], ["enter", "{ENEMY}", "right", "home"]);
+  assert.deepEqual([face.op, face.side], ["face", "left"]);
+  assert.deepEqual([pose.pose, pose.flash], ["bark", false]);
+  assert.deepEqual([flash.pose, flash.flash], ["shoot", true]);
+});
+
+test("a trailing & stops a walk blocking, written apart or attached", () => {
+  const [a, b] = steps("@move X to left &\n@enter X from left to right&");
+  assert.equal(a.blocks, false);
+  assert.equal(b.blocks, false);
+});
+
+test("& on @face or @pose is ignored with a warning", () => {
+  const conv = parseConversation("@face X left &");
+  assert.equal(conv.nodes[0].steps[0].blocks, true);
+  assert.match(conv.warns[0].msg, /only applies to @move and @enter/);
+});
+
+test("malformed staging is dropped as an error", () => {
+  for (const bad of ["@move X center", "@enter X to center", "@enter X from up to center",
+                     "@face X", "@face X north", "@pose X", "@pose X flash", "@pose X bark loud",
+                     "@move X & to center", "@move"]) {
+    const conv = parseConversation(bad);
+    assert.equal(conv.nodes[0].steps.length, 0, bad);
+    assert.equal(conv.warns[0].sev, "err", bad);
+  }
+});
+
+test("staging names are checked against the cast, once per name", () => {
+  const issues = validate(parseConversation("@move STRANGER to left\nSTRANGER: hi\n@move {ENEMY} to home"), CAST);
+  assert.equal(issues.length, 1);
+  assert.match(issues[0].msg, /@move/);
+});
+
+test("a node holding only staging is not a stub", () => {
+  const issues = validate(parseConversation("# a\nX: hi\n# b\n@face X left"), []);
+  assert.ok(!messages(issues).some((m) => /falls straight through/.test(m)));
+});
+
+test("an @enter on only some branches is a warning", () => {
+  const branchy = "# a\nX: hi\n> go -> b\n> stay -> c\n# b\n@enter X from left to center\n-> END\n# c\nX: bye\n-> END";
+  assert.ok(messages(validate(parseConversation(branchy), [])).some((m) => /some branches/.test(m)));
+  const always = "# a\n@enter X from left to center\nX: hi\n> go -> b\n# b\n-> END";
+  assert.ok(!messages(validate(parseConversation(always), [])).some((m) => /some branches/.test(m)));
+});
+
+test("play-from-line starts on the step under the cursor, staging included", () => {
+  const conv = parseConversation("# a\nX: one\n@face X left\nX: two\n> pick -> END");
+  assert.deepEqual(locateLine(conv, 3), { node: 0, step: 1, atChoices: false });
+  assert.deepEqual(locateLine(conv, 5), { node: 0, step: 2, atChoices: true });
 });
 
 test("issues come back sorted by line", () => {

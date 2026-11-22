@@ -84,6 +84,9 @@ const CASES = [
   ["known directives pass through", "@tag met_sheriff\n@timer 4 -> back_down",
     OPEN + "@tag met_sheriff\n@timer 4 -> back_down"],
   ["unknown directives are marked as unrecognised", "@foo bar", OPEN + "// ?? @foo bar"],
+  ["staging directives pass through", "@enter SHERIFF from right to center\n@move SHERIFF to home &\n@face SHERIFF left\n@pose SHERIFF bark flash",
+    OPEN + "@enter SHERIFF from right to center\n@move SHERIFF to home &\n@face SHERIFF left\n@pose SHERIFF bark flash"],
+  ["a thought passes through", "~ Too quiet.", OPEN + "~ Too quiet."],
 
   // ---- lines already in script syntax are left alone ----------------------
   ["comments keep their punctuation", "// a — b “q”\nA: hi", "// a — b “q”\n# opening\nA: hi"],
@@ -148,7 +151,7 @@ test("the text-only wrapper returns the same script", () => {
 });
 
 // Real scripts copied from the game. Valid input must come back unchanged.
-for (const name of ["real_tutorial.txt", "real_sheriff_intro.txt"]) {
+for (const name of ["real_tutorial.txt", "real_sheriff_intro.txt", "staged_example.txt"]) {
   test(`${name} converts to itself`, () => {
     const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "fixtures", name), "utf8");
     assert.equal(convert(src), src.replace(/\r\n/g, "\n").trim());

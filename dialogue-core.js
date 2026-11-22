@@ -17,6 +17,12 @@
   const KNOWN_FX = FX.concat(TIMING);
   const PERKS = ["Scattershot", "Fly", "NineLives", "Syncopation"];
   const SEEN_PREFIX = "seen:";
+  const PLAYER = "{PLAYER}", ENEMY = "{ENEMY}";
+  // Staging runs in file order with the lines; the other directives fire on node entry.
+  const STAGING = ["move", "enter", "face", "pose"];
+  const HOME_MARK = "home";
+  const isLine = (step) => !step.op;
+  const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 
   function splitTag(inner) {
     let closing = false;
@@ -153,6 +159,58 @@
     return -1;
   }
 
+  /* '@move NAME to MARK', '@enter NAME from left|right to MARK', '@face NAME left|right',
+     '@pose NAME POSE [flash]', each with an optional trailing '&'. Mirrors DialogueParser.ReadStaging. */
+  function readStaging(op, arg, n, warn) {
+    const tokens = arg.split(/\s+/).filter(Boolean);
+    let blocks = true;
+    const amp = tokens.findIndex((t) => t.includes("&"));
+
+    if (amp >= 0) {
+      const tok = tokens[amp];
+      if (amp !== tokens.length - 1 || tok.indexOf("&") !== tok.length - 1) {
+        warn(n, `Text after <code>&amp;</code> in <code>@${op}</code>. <code>&amp;</code> must come last. Dropped.`, "err");
+        return null;
+      }
+      if (op !== "move" && op !== "enter")
+        warn(n, `<code>&amp;</code> only applies to @move and @enter. Ignored on <code>@${op}</code>.`);
+      else blocks = false;
+      tokens[amp] = tok.slice(0, -1);
+      if (!tokens[amp]) tokens.splice(amp, 1);
+    }
+
+    if (!tokens.length) { warn(n, `<code>@${op}</code> names nobody. Dropped.`, "err"); return null; }
+
+    const actor = tokens[0];
+    const side = (t, directive) => {
+      if (same(t, "left") || same(t, "right")) return t.toLowerCase();
+      warn(n, `<code>${directive}</code> side <code>${esc(t)}</code> is not <code>left</code> or <code>right</code>. Dropped.`, "err");
+      return null;
+    };
+    const step = (extra) => Object.assign({ line: n, op, actor, mark: null, side: null, pose: null, flash: false, blocks }, extra);
+    const malformed = (form) => { warn(n, `<code>@${op}</code> is written <code>${form}</code>. Dropped.`, "err"); return null; };
+
+    if (op === "move") {
+      if (tokens.length !== 3 || !same(tokens[1], "to")) return malformed("@move NAME to MARK");
+      return step({ mark: tokens[2] });
+    }
+    if (op === "enter") {
+      if (tokens.length !== 5 || !same(tokens[1], "from") || !same(tokens[3], "to"))
+        return malformed("@enter NAME from left|right to MARK");
+      const s = side(tokens[2], "@enter");
+      return s && step({ side: s, mark: tokens[4] });
+    }
+    if (op === "face") {
+      if (tokens.length !== 2) return malformed("@face NAME left|right");
+      const s = side(tokens[1], "@face");
+      return s && step({ side: s });
+    }
+    const flash = tokens.length === 3 && same(tokens[2], "flash");
+    if (tokens.length < 2 || tokens.length > 3 || same(tokens[1], "flash") || (tokens.length === 3 && !flash))
+      return malformed("@pose NAME POSE [flash]");
+    return step({ pose: tokens[1], flash });
+  }
+
   function parseConversation(src) {
     const warns = [];
     const nodes = [];
@@ -160,9 +218,10 @@
     let cur = null;
 
     const warn = (line, msg, sev) => warns.push({ line, msg, sev: sev || "warn" });
-    const seal = () => { if (cur) nodes.push(cur); cur = null; };
+    // `lines` is `steps` without the staging, for counts and effect lists.
+    const seal = () => { if (cur) { cur.lines = cur.steps.filter(isLine); nodes.push(cur); } cur = null; };
     const blank = (label, line) => ({
-      label: label || "", line, lines: [], choices: [], tags: [], untags: [],
+      label: label || "", line, steps: [], lines: [], choices: [], tags: [], untags: [],
       perks: [], grants: [], jump: null, ends: false, timer: 0, timerTo: null
     });
 
@@ -262,7 +321,19 @@
           cur.timer = secs; cur.timerTo = to;
           return;
         }
-        warn(n, `Unknown directive <code>@${esc(name)}</code>. Known: @tag, @untag, @perk, @grant, @timer.`, "err");
+        if (STAGING.includes(name)) {
+          const s = readStaging(name, arg, n, warn);
+          if (s) cur.steps.push(s);
+          return;
+        }
+        warn(n, `Unknown directive <code>@${esc(name)}</code>. Known: @tag, @untag, @perk, @grant, @timer, @move, @enter, @face, @pose.`, "err");
+        return;
+      }
+
+      if (t[0] === "~") {
+        const body = t.slice(1).trim();
+        if (!body) warn(n, "An empty thought. It still takes a press.");
+        cur.steps.push({ line: n, who: PLAYER, thought: true, t: parseEffects(body, warns, n) });
         return;
       }
 
@@ -274,7 +345,7 @@
       const who = t.slice(0, colon).trim();
       const body = t.slice(colon + 1).trim();
       if (!body) warn(n, `<code>${esc(who)}</code> has an empty line. It still takes a press.`);
-      cur.lines.push({ line: n, who, t: parseEffects(body, warns, n) });
+      cur.steps.push({ line: n, who, t: parseEffects(body, warns, n) });
     });
 
     seal();
@@ -284,8 +355,8 @@
     return { nodes, byLabel, warns };
   }
 
-  /* Where a preview should start for source line n: the node holding it, and the first
-     dialogue line at or after it. On a choice (or past the last line) the node's last line. */
+  /* Where a preview should start for source line n: the node holding it, and the first step
+     (line or staging) at or after it. On a choice (or past the last step) the node's last line. */
   function locateLine(conv, n) {
     const { nodes } = conv;
     if (!nodes.length) return null;
@@ -293,10 +364,40 @@
     nodes.forEach((nd, i) => { if (nd.line <= n) node = i; });
     const nd = nodes[node];
     const onChoice = nd.choices.some((c) => c.line === n);
-    let line = onChoice ? -1 : nd.lines.findIndex((l) => l.line >= n);
-    const past = line < 0;
-    if (past) line = Math.max(0, nd.lines.length - 1);
-    return { node, line, atChoices: past && nd.choices.length > 0 };
+    let step = onChoice ? -1 : nd.steps.findIndex((s) => s.line >= n);
+    const past = step < 0;
+    if (past) step = Math.max(0, nd.steps.map(isLine).lastIndexOf(true));
+    return { node, step, atChoices: past && nd.choices.length > 0 };
+  }
+
+  // Every node index a node can lead to; nodes.length means "off the end of the file".
+  // Errs toward counting exits, as DialogueValidator.Exits does.
+  function exits(conv, nd, i) {
+    const { byLabel } = conv;
+    const out = [];
+    const to = (label) => { if (label && byLabel.has(label.toLowerCase())) out.push(byLabel.get(label.toLowerCase())); };
+    to(nd.jump);
+    to(nd.timerTo);
+    nd.choices.forEach((c) => (c.target ? to(c.target) : out.push(i + 1)));
+    if (!nd.choices.length && !nd.jump && !nd.ends) out.push(i + 1);
+    return out;
+  }
+
+  // True if the conversation can end without passing a node that @enters `actor`.
+  function canEndAvoiding(conv, actor) {
+    const { nodes } = conv;
+    const seen = new Array(nodes.length).fill(false);
+    const q = [0]; seen[0] = true;
+    while (q.length) {
+      const i = q.shift(), nd = nodes[i];
+      if (nd.steps.some((s) => s.op === "enter" && same(s.actor, actor))) continue;
+      if (nd.ends || nd.choices.some((c) => c.target && same(c.target, "end"))) return true;
+      for (const j of exits(conv, nd, i)) {
+        if (j >= nodes.length) return true;
+        if (!seen[j]) { seen[j] = true; q.push(j); }
+      }
+    }
+    return false;
   }
 
   /* ==================================================================
@@ -334,16 +435,32 @@
           out.push({ line: nd.line, sev: "err", msg: `<code>@tag ${esc(t)}</code> is named after a text effect. A gate <code>[${esc(t)}]</code> would read as an effect and the option would always show. Rename it.` });
       });
 
-      if (!nd.lines.length && !nd.choices.length && !nd.jump && !nd.ends)
+      if (!nd.steps.length && !nd.choices.length && !nd.jump && !nd.ends)
         out.push({ line: nd.line, sev: "warn", msg: `${where(nd, i)} has no lines, no choices and no jump. It falls straight through — delete it, or give it something to do.` });
+    });
 
-      if (cast.length) {
-        nd.lines.forEach((l) => {
-          if (l.who === "{ENEMY}") return;
-          if (!cast.some((c) => c.key.toLowerCase() === l.who.toLowerCase()))
-            out.push({ line: l.line, sev: "warn", msg: `<code>${esc(l.who)}</code> is not in the Cast list. In Unity they would show under that key with no portrait, on the left.` });
-        });
-      }
+    // Speakers and staged actors missing from the cast: one warning per name per file, as in Unity.
+    if (cast.length) {
+      const named = new Set();
+      nodes.forEach((nd) => nd.steps.forEach((s) => {
+        const key = s.op ? s.actor : s.who;
+        if (same(key, ENEMY) || named.has(key.toLowerCase())) return;
+        named.add(key.toLowerCase());
+        if (cast.some((c) => same(c.key, key))) return;
+        out.push({ line: s.line, sev: "warn", msg: s.op
+          ? `<code>@${s.op}</code> names <code>${esc(key)}</code>, who is not in the Cast list. Use the same key the lines use.`
+          : `<code>${esc(key)}</code> is not in the Cast list. In Unity they would show under that key.` });
+      }));
+    }
+
+    // An @enter on some branches only leaves that actor off screen on the others.
+    const entered = new Map();
+    nodes.forEach((nd) => nd.steps.forEach((s) => {
+      if (s.op === "enter" && !entered.has(s.actor.toLowerCase())) entered.set(s.actor.toLowerCase(), s);
+    }));
+    entered.forEach((s) => {
+      if (canEndAvoiding(conv, s.actor))
+        out.push({ line: s.line, sev: "warn", msg: `<code>${esc(s.actor)}</code> is <code>@enter</code>ed on some branches but not others. Where they aren't, they stay off screen until the end-of-conversation walk brings them home.` });
     });
 
     // Reachability from node 0, counting every exit conservatively.
@@ -351,15 +468,8 @@
       const seen = new Array(nodes.length).fill(false);
       const q = [0]; seen[0] = true;
       while (q.length) {
-        const i = q.shift(), nd = nodes[i];
-        const go = (j) => { if (j >= 0 && j < nodes.length && !seen[j]) { seen[j] = true; q.push(j); } };
-        if (nd.jump && byLabel.has(nd.jump.toLowerCase())) go(byLabel.get(nd.jump.toLowerCase()));
-        if (nd.timerTo && byLabel.has(nd.timerTo.toLowerCase())) go(byLabel.get(nd.timerTo.toLowerCase()));
-        nd.choices.forEach((c) => {
-          if (!c.target) go(i + 1);
-          else if (byLabel.has(c.target.toLowerCase())) go(byLabel.get(c.target.toLowerCase()));
-        });
-        if (!nd.choices.length && !nd.jump && !nd.ends) go(i + 1);
+        const i = q.shift();
+        exits(conv, nodes[i], i).forEach((j) => { if (j < nodes.length && !seen[j]) { seen[j] = true; q.push(j); } });
       }
       nodes.forEach((nd, i) => {
         if (!seen[i]) out.push({ line: nd.line, sev: "err", msg: `${where(nd, i)} cannot be reached from the start of the conversation. Writing the player will never see.` });
@@ -498,8 +608,8 @@
 
       const t = plain(raw);
 
-      // Lines already in script syntax ("# node", "> choice") are kept as written.
-      if (/^#(?!#)/.test(t) || t[0] === ">") {
+      // Lines already in script syntax ("# node", "> choice", "~ thought") are kept as written.
+      if (/^#(?!#)/.test(t) || t[0] === ">" || t[0] === "~") {
         if (t[0] === "#") hasNode = true;
         else ensureStartNode();
         output.push(t);
@@ -523,7 +633,7 @@
         continue;
       }
 
-      if (/^@(tag|untag|perk|grant|timer)\b/i.test(t)) {
+      if (/^@(tag|untag|perk|grant|timer|move|enter|face|pose)\b/i.test(t)) {
         ensureStartNode();
         output.push(t);
         continue;
@@ -646,7 +756,7 @@
 
   return {
     // vocabulary, grammar aspects
-    FX, TIMING, KNOWN_FX, PERKS, SEEN_PREFIX,
+    FX, TIMING, KNOWN_FX, PERKS, SEEN_PREFIX, PLAYER, ENEMY, STAGING, HOME_MARK, isLine,
     // parsing and validation
     splitTag, isKnownTag, isEffectTag, parseEffects, speakerColon,
     parseConversation, validate, locateLine,

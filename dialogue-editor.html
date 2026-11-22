@@ -300,6 +300,7 @@ button:disabled:hover { background: var(--surface2); border-color: var(--line); 
 .t-fx      { color: var(--tok-fx); }
 .t-tmp     { color: var(--tok-tmp); }
 .t-gate    { color: var(--tok-dir); font-weight: 600; }
+.t-thought { color: var(--tok-speaker); font-style: italic; }
 
 /* ------------------------------------------------------------------ stage */
 .stage { flex: 0 0 auto; border-bottom: 1px solid var(--line); background: var(--surface); }
@@ -307,35 +308,72 @@ button:disabled:hover { background: var(--surface2); border-color: var(--line); 
   position: relative; padding: 16px;
   display: flex; flex-direction: column; gap: 12px;
 }
-.portraits { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.portrait {
+/* The wide shot: bodies stand on the ground line, the subtitle sits in the margin below it.
+   The bubble and subtitle use the game's box colour, so the Colour tab's contrast holds here. */
+.scene {
+  --ground: 74px; --game-box: rgba(13,13,18,.92); --game-ink: #E8E6E0;
+  position: relative; height: 250px; overflow: hidden;
   border: 1px solid var(--line); border-radius: var(--radius);
-  background: var(--bg); padding: 12px 14px;
-  min-height: 66px; display: flex; flex-direction: column; justify-content: flex-end;
-  transition: opacity .13s, filter .13s, transform .13s;
+  background: linear-gradient(var(--bg), var(--surface2));
 }
-.portrait.absent { opacity: .22; border-style: dashed; }
-.portrait.inactive { opacity: .55; filter: saturate(.45) brightness(.9); }
-.portrait.active { transform: translateY(-3px); border-color: var(--brass-dim); }
-.portrait .who {
-  font-family: "Passion One", Barlow, sans-serif; font-size: 22px; line-height: 1.1;
-  letter-spacing: .3px;
+.scene .groundline { position: absolute; left: 0; right: 0; bottom: var(--ground); border-top: 1px solid var(--line); }
+.mark {
+  position: absolute; bottom: calc(var(--ground) + 2px); transform: translateX(-50%);
+  font-family: "IBM Plex Mono", monospace; font-size: 9.5px; color: var(--faint); opacity: .8;
 }
-.portrait .sidetag {
-  font-size: 9.5px; text-transform: uppercase; letter-spacing: 1.2px;
-  color: var(--faint); font-weight: 700; margin-bottom: 3px;
+.mark.sceneonly { font-style: italic; }
+.actor {
+  position: absolute; bottom: var(--ground); transform: translateX(-50%); z-index: 1;
+  display: flex; flex-direction: column; align-items: center;
+}
+.actor .pose {
+  font-family: "IBM Plex Mono", monospace; font-size: 10px; color: var(--brass);
+  min-height: 14px; white-space: nowrap;
+}
+.actor .pose.flash { font-weight: 600; color: var(--err); }
+.actor .fig { width: 22px; }
+.actor.left .fig { transform: scaleX(-1); }
+.actor .shape { transform-origin: 50% 100%; }
+.actor .head {
+  width: 16px; height: 16px; margin: 0 auto 2px; border-radius: 50%;
+  background: var(--c); position: relative;
+}
+.actor .head::after {        /* the nose: shows which way they face */
+  content: ""; position: absolute; top: 5px; right: -5px;
+  border-left: 6px solid var(--c); border-top: 3px solid transparent; border-bottom: 3px solid transparent;
+}
+.actor .body { width: 22px; height: 34px; border-radius: 7px 7px 2px 2px; background: var(--c); }
+.actor .aname {
+  position: absolute; top: 100%; margin-top: 3px; white-space: nowrap;
+  font-size: 10px; font-weight: 700; letter-spacing: .6px; color: var(--muted);
+}
+.actor.speaking .aname { color: var(--ink); }
+.actor.walking .shape { animation: walkbob .333s steps(2) infinite; }
+.actor .shape.squash { animation: squash .16s ease-out; }
+@keyframes walkbob { 50% { transform: translateY(-2px); } }
+@keyframes squash { from { transform: scale(1.25, .8); } }
+
+.bubble {
+  position: absolute; left: 0; bottom: calc(var(--ground) + 76px); z-index: 3;
+  max-width: 64%; padding: 8px 11px; border-radius: 6px;
+  background: var(--game-box); color: var(--game-ink);
+}
+.bubble .tail {
+  position: absolute; top: 100%; transform: translateX(-50%);
+  border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 10px solid var(--game-box);
+}
+.subtitle { position: absolute; left: 6%; right: 6%; bottom: 8px; z-index: 3; text-align: center; }
+.subtitle .textbox {
+  display: inline-block; text-align: left; padding: 6px 12px;
+  background: var(--game-box); color: var(--game-ink);
 }
 
-.textbox {
-  border: 1px solid var(--line); border-radius: var(--radius);
-  background: var(--bg); padding: 15px 17px; min-height: 92px;
-  font-size: 17px; line-height: 1.65;
-}
-.textbox { overflow-wrap: break-word; }
+.textbox { font-size: 15px; line-height: 1.5; overflow-wrap: break-word; }
 .textbox .ch { display: inline-block; white-space: pre; will-change: transform; }
 .textbox .ch.sp { display: inline; will-change: auto; }
 .textbox .hidden { visibility: hidden; }
-.textbox .empty { color: var(--faint); font-style: italic; font-size: 14px; }
+.textbox .empty { color: #9A9086; font-style: italic; font-size: 14px; }
+.scene.prompting .textbox::after { content: " ▾"; color: var(--brass-dim); }
 
 .timerrail { height: 6px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
 .timerfill { height: 100%; background: var(--err); width: 100%; }
@@ -436,15 +474,11 @@ button:disabled:hover { background: var(--surface2); border-color: var(--line); 
 .flag.tag { background: var(--ok-soft); color: var(--ok); }
 .flag.timer { background: var(--warn-soft); color: var(--warn); }
 
-.castrow { display: grid; grid-template-columns: 1.2fr .8fr auto auto; gap: 7px; margin-bottom: 6px; align-items: center; }
+.castrow { display: grid; grid-template-columns: 1fr auto auto; gap: 7px; margin-bottom: 6px; align-items: center; }
 .castrow input[type="text"] {
   font-family: "IBM Plex Mono", monospace; font-size: 12.5px; padding: 5px 8px;
   background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius);
   min-width: 0;
-}
-.castrow select {
-  font-family: Barlow, sans-serif; font-size: 12.5px; padding: 5px 6px;
-  background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius);
 }
 .castrow input[type="color"] {
   width: 32px; height: 28px; padding: 1px; background: var(--bg);
@@ -610,6 +644,14 @@ button:disabled:hover { background: var(--surface2); border-color: var(--line); 
           <button data-snip="node">Node</button>
           <button data-snip="line">Line</button>
           <button data-snip="choice">Choice</button>
+          <button data-snip="thought" title="A {PLAYER} thought, shown as a subtitle">Thought</button>
+        </div>
+        <div class="group">
+          <span class="grouplabel">Staging</span>
+          <button data-snip="move" title="Walk to a mark; the next line waits until they arrive">move</button>
+          <button data-snip="enter" title="Start off screen and walk in to a mark">enter</button>
+          <button data-snip="face">face</button>
+          <button data-snip="pose" title="Hold a pose; add flash for a one-off gesture">pose</button>
         </div>
         <div class="group">
           <span class="grouplabel">Motion</span>
@@ -690,16 +732,16 @@ button:disabled:hover { background: var(--surface2); border-color: var(--line); 
           <button id="btn-skip" class="ghost" style="padding:3px 9px;font-size:11.5px">Reveal</button>
         </div>
         <div class="stageboard">
-          <div class="portraits">
-            <div class="portrait absent" id="pt-left">
-              <div class="sidetag">Left</div><div class="who" id="pt-left-name">—</div>
-            </div>
-            <div class="portrait absent" id="pt-right">
-              <div class="sidetag">Right</div><div class="who" id="pt-right-name">—</div>
+          <div class="scene" id="scene">
+            <div class="groundline"></div>
+            <div id="marks"></div>
+            <div id="actors"></div>
+            <div class="bubble" id="bubble" hidden><div class="tail" id="tail"></div></div>
+            <div class="subtitle" id="subtitle">
+              <div class="textbox" id="textbox"><span class="empty">Press Play scene to walk the conversation.</span></div>
             </div>
           </div>
           <div class="timerrail" id="timerrail" hidden><div class="timerfill" id="timerfill"></div></div>
-          <div class="textbox" id="textbox"><span class="empty">Press Play scene to walk the conversation.</span></div>
           <div class="picks" id="picks"></div>
         </div>
         <div class="tagstrip">
@@ -751,7 +793,7 @@ button:disabled:hover { background: var(--surface2); border-color: var(--line); 
           <p class="hint">
             Colour is TextMeshPro's own rich text, so it costs the effect system nothing and needs no
             closing bookkeeping beyond <code>&lt;/color&gt;</code>. The contrast figure is measured
-            against <code>#0D0D12</code> — the colour the builder gives the in-game text box — not
+            against <code>#0D0D12</code> — the colour the builder gives the in-game bubble — not
             against this tool's theme, so it tells you whether the line will be readable in the game.
           </p>
         </div>
@@ -760,10 +802,11 @@ button:disabled:hover { background: var(--surface2); border-color: var(--line); 
           <div id="castlist"></div>
           <button id="btn-addcast" style="margin-top:8px">Add speaker</button>
           <p class="hint">
-            The cast list is this tool's copy of your <code>SpeakerCatalogue</code>. It decides which
-            side each speaker stands on in the Stage above, and lets Checks flag a name that isn't in
-            it. It does not travel with the <code>.txt</code> — mirror it in Unity.
-            <code>{ENEMY}</code> needs no entry; it resolves to whoever is staged at runtime.
+            The cast list is this tool's copy of your <code>SpeakerCatalogue</code>. It colours each
+            figure in the Stage above, and lets Checks flag a name that isn't in it. It does not travel
+            with the <code>.txt</code> — mirror it in Unity. <code>{ENEMY}</code> needs no entry; it
+            resolves to whoever is staged at runtime. In the game a name only gets a bubble if a body in
+            the scene carries that speaker key; the Stage gives everyone a body.
           </p>
         </div>
 
@@ -818,7 +861,7 @@ button:disabled:hover { background: var(--surface2); border-color: var(--line); 
 
 // Pure logic (parser, validator, converter) lives in dialogue-core.js.
 const {
-  SEEN_PREFIX, isEffectTag, speakerColon,
+  SEEN_PREFIX, PLAYER, STAGING, HOME_MARK, isLine, isEffectTag, speakerColon,
   parseConversation, validate, locateLine,
   convertScript, esc
 } = DialogueCore;
@@ -832,20 +875,27 @@ const $ = (id) => document.getElementById(id);
 const srcEl = $("source"), hlEl = $("highlight"), gutEl = $("gutter");
 
 let cast = [
-  { key: "SHERIFF", side: "Right", colour: "#c8643c" },
-  { key: "{PLAYER}", side: "Left", colour: "#e8e6e0" }
+  { key: "SHERIFF", colour: "#c8643c" },
+  { key: "{PLAYER}", colour: "#e8e6e0" }
 ];
 let conv = null, issues = [];
 
 const SAMPLE = `// The first meeting. Sets \`met_sheriff\`, which a rematch file can read.
 //
-// A two-hander: SHERIFF holds the right side and {PLAYER} the left, so both
-// portraits are exercised and the dimming reads.
+// A two-hander in the scene: SHERIFF walks in from the right, and {PLAYER}'s
+// thoughts play as subtitles. Every staging command appears at least once.
 
 # opening
+{PLAYER}: Quiet town.
+~ Too quiet. Somebody's watching.
+@enter SHERIFF from right to center
+@pose SHERIFF bark flash
 SHERIFF: You picked the <color=#c81e1e>wrong town</color>, stranger.
+@move SHERIFF to home &
 {PLAYER}: I've heard that one before.
+@face SHERIFF right
 SHERIFF: Ten paces.[pause=0.4] [shake]You know how this goes.[/shake]
+@face SHERIFF left
 
 # threat
 @timer 4 -> back_down
@@ -859,6 +909,7 @@ SHERIFF: Well?[pause=0.5] Say something.
 @tag cocky
 @perk Scattershot
 {PLAYER}: You talk a lot for a dead man.
+@pose SHERIFF shoot
 SHERIFF: [wobble=1.4]...Ten paces. Now.[/wobble]
 -> END
 
@@ -896,9 +947,16 @@ function highlightLine(raw) {
     return lead + L("t-jump", "-> ") + L(to.toLowerCase() === "end" ? "t-jump" : "t-node", to);
   }
 
+  if (t[0] === "~") return lead + L("t-thought", "~") + inlineFx(t.slice(1));
+
   if (t[0] === "@") {
     const sp = t.indexOf(" ");
     if (sp < 0) return lead + L("t-dir", t);
+    if (STAGING.includes(t.slice(1, sp).toLowerCase())) {
+      const m = t.slice(sp).match(/^(\s+)(\S*)(.*?)(&?)$/);
+      return lead + L("t-dir", t.slice(0, sp)) + esc(m[1]) + L("t-speaker", m[2]) + esc(m[3]) +
+             (m[4] ? L("t-jump", "&") : "");
+    }
     return lead + L("t-dir", t.slice(0, sp)) + inlineFx(t.slice(sp));
   }
 
@@ -999,10 +1057,13 @@ function renderOutline() {
     const fx = new Set();
     nd.lines.forEach((l) => l.t.effects.forEach((e) => fx.add(e.kind)));
     fx.forEach((f) => flags.push(`<span class="flag fx">${f}</span>`));
+    const staging = nd.steps.length - nd.lines.length;
 
     return `<button class="nodecard ${reachable.has(nd.line) ? "orphan" : ""}" data-line="${nd.line}">
       <div class="nm">${nd.label ? "# " + esc(nd.label) : "(opening node)"}</div>
       <div class="meta">${nd.lines.length} line${nd.lines.length === 1 ? "" : "s"}${
+        staging ? ` · ${staging} staging` : ""
+      }${
         nd.choices.length ? ` · ${nd.choices.length} choice${nd.choices.length === 1 ? "" : "s"}` : ""
       } · ${exits.join(", ") || "—"}${reachable.has(nd.line) ? " · <em>unreachable</em>" : ""}</div>
       ${flags.length ? `<div class="flags">${flags.join("")}</div>` : ""}
@@ -1017,10 +1078,6 @@ function renderCast() {
   $("castlist").innerHTML = cast.map((c, i) => `
     <div class="castrow">
       <input type="text" value="${esc(c.key)}" data-i="${i}" data-f="key" aria-label="Speaker key">
-      <select data-i="${i}" data-f="side" aria-label="Side">
-        <option${c.side === "Left" ? " selected" : ""}>Left</option>
-        <option${c.side === "Right" ? " selected" : ""}>Right</option>
-      </select>
       <input type="color" value="${/^#[0-9a-f]{6}$/i.test(c.colour) ? c.colour : "#cccccc"}" data-i="${i}" data-f="colour" aria-label="Name colour">
       <button data-del="${i}" title="Remove">✕</button>
     </div>`).join("");
@@ -1038,8 +1095,9 @@ $("tab-syntax").innerHTML = `
   <h4>Structure</h4><table>
   <tr><td># label</td><td>Starts a node. Only jump targets need one — everything else falls through to the next node.</td></tr>
   <tr><td>SPEAKER: text</td><td>One line, one keypress. Several to a node is normal.</td></tr>
-  <tr><td>{ENEMY}</td><td>Resolves to whoever is staged, with their name and portrait. Use it for a scene reusable across opponents.</td></tr>
-  <tr><td>{PLAYER}</td><td>The player's own catalogue entry.</td></tr>
+  <tr><td>{ENEMY}</td><td>Resolves to whoever is staged, with their name and body. Use it for a scene reusable across opponents.</td></tr>
+  <tr><td>{PLAYER}</td><td>The player's own catalogue entry and body.</td></tr>
+  <tr><td>~ text</td><td>A {PLAYER} thought. Shown as a subtitle, with no bubble and no name.</td></tr>
   <tr><td>-&gt; label</td><td>Jump at the end of a node.</td></tr>
   <tr><td>-&gt; END</td><td>The conversation is over.</td></tr>
   <tr><td>// text</td><td>Comment. Whole line only.</td></tr></table>
@@ -1055,6 +1113,19 @@ $("tab-syntax").innerHTML = `
   <tr><td>@perk Scattershot</td><td>Makes the staged opponent harder. Pre-duel scenes only.</td></tr>
   <tr><td>@grant Name</td><td>Gives an upgrade. Post-duel scenes only — before a duel it would land a fight late.</td></tr>
   <tr><td>@timer 4 -&gt; label</td><td>Choice timer. Starts only once the text is fully revealed.</td></tr></table>
+
+  <h4>Staging — runs where it is written, in order with the lines</h4><table>
+  <tr><td>@move NAME to MARK</td><td>Walks NAME to a mark in the scene. The next line waits until they arrive.</td></tr>
+  <tr><td>@move NAME to home</td><td><code>home</code> is their duel position, or their spot in the hub.</td></tr>
+  <tr><td>@enter NAME from right to MARK</td><td>NAME starts off screen on that side (<code>left</code> or <code>right</code>) and walks in when this runs. Waits like <code>@move</code>.</td></tr>
+  <tr><td>… &amp;</td><td>Last on <code>@move</code> or <code>@enter</code>: the script carries on while they walk.</td></tr>
+  <tr><td>@face NAME left</td><td>Turns NAME at once. <code>left</code> or <code>right</code>.</td></tr>
+  <tr><td>@pose NAME bark</td><td>Shows a slice from their sheet and holds it, until another pose, a walk, or <code>@pose NAME idle</code>.</td></tr>
+  <tr><td>@pose NAME bark flash</td><td>A one-off gesture: shows briefly, then settles back. Doesn't wait.</td></tr></table>
+  <p class="hint">NAME is a speaker key, as on lines. Marks live in the scene and poses on the sprite
+  sheet, so neither can be checked here. The Stage knows <code>left</code>, <code>center</code> and
+  <code>right</code>; any other mark gets a stand-in position, labelled in italics. At the end of a
+  scene before a duel, everyone walks home.</p>
 
   <h4>Motion — wraps a stretch of text</h4><table>
   <tr><td>[shake]…[/shake]</td><td>Jitter. <code>[shake=2.5]</code> for more.</td></tr>
@@ -1172,74 +1243,194 @@ $("btn-colcopy").addEventListener("click", async () => {
   if (ok) setColour(colour, true);
 });
 
-/* ------------------------------------------------------------ stage */
+/* ------------------------------------------------------------ stage
+   A wide shot of the scene, as DialogueRunner plays it: everyone in the file gets a body, a line
+   goes in a bubble over its speaker, a thought on the subtitle. Positions are % of the wide view. */
+const MARKS = { left: 25, center: 50, right: 75 };
+const SPARE_MARKS = [40, 60, 12, 88, 33, 67, 5, 95];   // stand-ins for marks only the scene knows
+const PLAYER_HOME = 35, HOMES = [65, 85, 15, 50];      // duel positions, then extra bodies
+const WALK_SPEED = 3 / 17.78 * 100;    // DialogueActor.walkSpeed over the wide view's width, in %/s
+const OFFSCREEN = 7;                   // how far past the edge an @enter waits, in %
+const POSE_FLASH_SECONDS = 0.18;       // CharacterVisuals.poseHoldSeconds
+const NO_COLOUR = "#9A9086";
+
 const stage = {
-  playing: false, node: 0, line: 0, revealed: 0, acc: 0,
-  pauseLeft: 0, pauseAt: 0, tags: new Set(), waiting: false,
-  timeLeft: 0, timeTotal: 0, cur: null, hits: [], last: 0, sides: { Left: null, Right: null },
+  playing: false, node: 0, step: 0, revealed: 0, acc: 0,
+  pauseLeft: 0, pauseAt: 0, tags: new Set(), waiting: false, prompt: false, hops: 0,
+  timeLeft: 0, timeTotal: 0, cur: null, speaker: null, blocker: null, hits: [], last: 0,
+  actors: new Map(), marks: new Map(),
   from: null      // where Restart goes back to: null for the top, else a locateLine result
 };
 
-const sideOf = (who) => {
-  if (who === "{ENEMY}") return "Right";
-  const e = cast.find((c) => c.key.toLowerCase() === who.toLowerCase());
-  return e ? e.side : "Left";       // matches SpeakerCatalogue.SideOf's fallback
-};
 const colourOf = (who) => {
   const e = cast.find((c) => c.key.toLowerCase() === who.toLowerCase());
   return e ? e.colour : null;
 };
+const actorOf = (key) => stage.actors.get(key.toLowerCase());
+const inward = (a) => (a.home < 50 ? "right" : "left");
+
+// Bodies for everyone the file names, marks for every mark it uses. An @enter before `startLine`
+// already happened, so that actor starts at home instead of off screen.
+function buildScene(startLine) {
+  const keys = [PLAYER];
+  const marks = new Map(Object.entries(MARKS));
+  const entrances = new Map();
+  conv.nodes.forEach((nd) => nd.steps.forEach((s) => {
+    keys.push(s.op ? s.actor : s.who);
+    if (s.op === "enter" && !entrances.has(s.actor.toLowerCase())) entrances.set(s.actor.toLowerCase(), s);
+    if (s.mark && s.mark.toLowerCase() !== HOME_MARK && !marks.has(s.mark.toLowerCase()))
+      marks.set(s.mark.toLowerCase(), SPARE_MARKS[(marks.size - 3) % SPARE_MARKS.length]);
+  }));
+
+  stage.actors = new Map();
+  let extra = 0;
+  keys.forEach((key) => {
+    if (actorOf(key)) return;
+    const home = key === PLAYER ? PLAYER_HOME : HOMES[extra++ % HOMES.length];
+    const a = { key, home, x: home, target: null, facing: "", held: null, flash: null, flashUntil: 0, offstage: false, endFacing: null };
+    a.facing = inward(a);
+    const e = entrances.get(key.toLowerCase());
+    if (e && e.line >= startLine) { a.offstage = true; a.x = e.side === "left" ? -OFFSCREEN : 100 + OFFSCREEN; }
+    stage.actors.set(key.toLowerCase(), a);
+  });
+  stage.marks = marks;
+
+  $("marks").innerHTML = [...marks].map(([name, x]) =>
+    `<div class="mark${name in MARKS ? "" : " sceneonly"}" style="left:${x}%"` +
+    `${name in MARKS ? "" : ' title="Not a default mark: it must exist in the scene"'}>${esc(name)}</div>`).join("");
+  $("actors").innerHTML = [...stage.actors.values()].map((a, i) =>
+    `<div class="actor" data-i="${i}" style="--c:${colourOf(a.key) || NO_COLOUR}">
+       <div class="pose"></div>
+       <div class="fig"><div class="shape"><div class="head"></div><div class="body"></div></div></div>
+       <div class="aname">${esc(a.key)}</div>
+     </div>`).join("");
+  const els = $("actors").querySelectorAll(".actor");
+  [...stage.actors.values()].forEach((a, i) => { a.el = els[i]; });
+  drawActors();
+}
+
+function drawActors() {
+  stage.actors.forEach((a) => {
+    a.el.style.left = a.x + "%";
+    a.el.classList.toggle("left", a.facing === "left");
+    a.el.classList.toggle("walking", a.target !== null);
+    a.el.classList.toggle("speaking", a === stage.speaker);
+    const pose = a.el.querySelector(".pose");
+    pose.textContent = a.flash || a.held || "";
+    pose.classList.toggle("flash", !!a.flash);
+  });
+}
+
+// Keeps the bubble over its speaker, clamped inside the view, with the tail still on them.
+function placeBubble() {
+  const b = $("bubble");
+  if (b.hidden || !stage.speaker) return;
+  const W = $("scene").clientWidth, w = b.offsetWidth, margin = 8;
+  const ax = stage.speaker.x / 100 * W;
+  const left = Math.max(margin, Math.min(W - margin - w, ax - w / 2));
+  b.style.left = left + "px";
+  $("tail").style.left = Math.max(10, Math.min(w - 10, ax - left)) + "px";
+}
+
+// Puts the one text element in the bubble (over `speaker`) or on the subtitle (speaker null).
+function showText(html, speaker) {
+  const box = $("textbox");
+  box.innerHTML = html;
+  stage.speaker = speaker;
+  $("bubble").hidden = !speaker;
+  $("subtitle").hidden = !!speaker || !html;
+  (speaker ? $("bubble") : $("subtitle")).appendChild(box);
+  placeBubble();
+}
+
+function setPrompt(on) {
+  stage.prompt = on;
+  $("scene").classList.toggle("prompting", on);
+}
+
+function walk(a, x) {
+  a.held = null;                       // a walk ends a held pose
+  if (Math.abs(x - a.x) < 0.01) { a.target = null; return; }
+  a.target = x;
+  a.facing = x > a.x ? "right" : "left";
+}
 
 function startPlay(from) {
   if (!conv || !conv.nodes.length) return;
   // A stale start point (the script changed under it) falls back to the top.
   if (from && !conv.nodes[from.node]) from = null;
   Object.assign(stage, {
-    playing: true, node: 0, line: 0, revealed: 0, acc: 0, pauseLeft: 0, pauseAt: 0,
-    tags: new Set(), waiting: false, timeLeft: 0, timeTotal: 0, cur: null,
-    sides: { Left: null, Right: null }, last: performance.now(), from: from || null
+    playing: true, node: 0, step: 0, revealed: 0, acc: 0, pauseLeft: 0, pauseAt: 0,
+    tags: new Set(), waiting: false, hops: 0, timeLeft: 0, timeTotal: 0, cur: null, blocker: null,
+    last: performance.now(), from: from || null
   });
-  $("pt-left").className = "portrait absent"; $("pt-left-name").textContent = "—";
-  $("pt-right").className = "portrait absent"; $("pt-right-name").textContent = "—";
-  if (!from) return enterNode(0, 0);
-  enterNode(from.node, 0, from.line);
+  setPrompt(false);
+  const start = from ? (conv.nodes[from.node].steps[from.step] || conv.nodes[from.node]).line : 0;
+  buildScene(start);
+  showText("", null);
+  if (!from) return enterNode(0);
+  enterNode(from.node, from.step);
   if (from.atChoices) revealAll();     // started on a choice: show the options straight away
 }
 
-// Starts at the line holding the cursor. Tags set by earlier nodes are not replayed.
+// Starts at the line holding the cursor. Tags and staging from earlier steps are not replayed.
 function playFromCursor() {
   if (!conv || !conv.nodes.length) return;
   const n = srcEl.value.slice(0, srcEl.selectionStart).split("\n").length;
   const from = locateLine(conv, n);
   startPlay(from);
   const nd = conv.nodes[from.node];
-  toast(`Playing from line ${n} (${nd.label ? "# " + nd.label : "opening"}). Earlier tags are not set.`);
+  toast(`Playing from line ${n} (${nd.label ? "# " + nd.label : "opening"}). Earlier tags and staging are not replayed.`);
 }
 
-function enterNode(i, hops, at) {
+// `hops` counts nodes passed with nothing shown, so a loop of empty nodes can't hang the page.
+function enterNode(i, at) {
   const nd = conv.nodes[i];
-  if (!nd || hops > conv.nodes.length + 1) return finish();
-  stage.node = i; stage.line = Math.min(at || 0, Math.max(0, nd.lines.length - 1));
+  if (!nd || ++stage.hops > conv.nodes.length + 1) return finish();
+  stage.node = i;
   nd.tags.forEach((t) => stage.tags.add(t));
   nd.untags.forEach((t) => stage.tags.delete(t));
   paintTags();
-  if (nd.lines.length) return showLine(nd.lines[stage.line]);
-  afterLines(nd, hops);
+  $("picks").innerHTML = ""; $("timerrail").hidden = true; stage.timeTotal = 0;
+  runSteps(nd, at || 0);
+}
+
+// Staging in order until a line goes up or a blocking walk starts; past the end, choices and exit.
+function runSteps(nd, from) {
+  for (stage.step = from; stage.step < nd.steps.length; stage.step++) {
+    const s = nd.steps[stage.step];
+    if (isLine(s)) return showLine(s);
+    if (runStaging(s)) return;
+  }
+  afterLines(nd);
+}
+
+// True when a blocking walk started; the frame loop carries on once they arrive.
+function runStaging(s) {
+  const a = actorOf(s.actor);
+  if (s.op === "face") { a.facing = s.side; return false; }
+  if (s.op === "pose") {
+    if (s.flash) {
+      a.flash = s.pose; a.flashUntil = performance.now() / 1000 + POSE_FLASH_SECONDS;
+      const shape = a.el.querySelector(".shape");
+      shape.classList.remove("squash"); void shape.offsetWidth; shape.classList.add("squash");
+    } else a.held = s.pose.toLowerCase() === "idle" ? null : s.pose;
+    return false;
+  }
+  if (s.op === "enter") a.offstage = false;
+  walk(a, s.mark.toLowerCase() === HOME_MARK ? a.home : stage.marks.get(s.mark.toLowerCase()));
+  if (!s.blocks || a.target === null) return false;
+  stage.blocker = a; stage.hops = 0;
+  setPrompt(false);
+  updateWhere();
+  return true;
 }
 
 function showLine(l) {
   stage.cur = l; stage.revealed = 0; stage.acc = 0; stage.pauseLeft = 0; stage.pauseAt = 0;
   stage.hits = [];      // per effect: when an [impact] landed (its first letter appeared)
-  const side = sideOf(l.who), other = side === "Left" ? "Right" : "Left";
-  stage.sides[side] = l.who;
-
-  const el = (s) => $("pt-" + s.toLowerCase());
-  const nm = (s) => $("pt-" + s.toLowerCase() + "-name");
-  el(side).className = "portrait active";
-  nm(side).textContent = l.who;
-  const col = colourOf(l.who);
-  nm(side).style.color = col || "";
-  if (stage.sides[other]) { el(other).className = "portrait inactive"; }
+  stage.hops = 0;
+  setPrompt(false);
 
   // Hoisted: recomputing this inside the map would strip the tags once per character.
   const plain = l.t.text.replace(/<[^>]*>/g, "");
@@ -1259,21 +1450,23 @@ function showLine(l) {
     return `<span class="ch${sp ? " sp" : ""} hidden" data-i="${i}"` +
            `${s.length ? ` style="${s.join(";")}"` : ""}>${sp ? " " : esc(ch)}</span>`;
   }).join("");
-  $("textbox").innerHTML = spans || '<span class="empty">(empty line)</span>';
-  $("picks").innerHTML = "";
-  $("timerrail").hidden = true;
+  showText(spans || '<span class="empty">(empty line)</span>', l.thought ? null : actorOf(l.who));
+  drawActors();
   if (!l.t.visible) revealComplete();
   updateWhere();
 }
 
-function afterLines(nd, hops) {
+function afterLines(nd) {
   const avail = nd.choices.filter((c) => !c.gate || (stage.tags.has(c.gate) !== c.neg));
   if (nd.choices.length && avail.length) return offer(nd, avail);
-  exitNode(nd, hops);
+  exitNode(nd);
 }
 
+// Choices take the subtitle's place; the prompting line's bubble stays up.
 function offer(nd, avail) {
-  stage.waiting = true;
+  stage.waiting = true; stage.hops = 0;
+  setPrompt(false);
+  $("subtitle").hidden = true;
   $("picks").innerHTML = avail.map((c, i) =>
     `<button class="pick" data-i="${i}">${
       c.gate ? `<span class="gatemark">[${c.neg ? "!" : ""}${esc(c.gate)}]</span>` : ""
@@ -1290,38 +1483,39 @@ function offer(nd, avail) {
 
 function take(c) {
   $("timerrail").hidden = true; stage.timeTotal = 0;
-  if (!c.target) return stage.node + 1 < conv.nodes.length ? enterNode(stage.node + 1, 0) : finish();
+  if (!c.target) return stage.node + 1 < conv.nodes.length ? enterNode(stage.node + 1) : finish();
   goTo(c.target);
 }
 
-function exitNode(nd, hops) {
+function exitNode(nd) {
   if (nd.ends) return finish();
-  if (nd.jump) return goTo(nd.jump, hops);
-  return stage.node + 1 < conv.nodes.length ? enterNode(stage.node + 1, hops + 1) : finish();
+  if (nd.jump) return goTo(nd.jump);
+  return stage.node + 1 < conv.nodes.length ? enterNode(stage.node + 1) : finish();
 }
 
-function goTo(label, hops) {
+function goTo(label) {
   if (!label || label.toLowerCase() === "end") return finish();
   const i = conv.byLabel.get(label.toLowerCase());
   if (i === undefined) return finish();
-  enterNode(i, (hops || 0) + 1);
+  enterNode(i);
 }
 
+// Before a duel, StageRunner walks everyone to their duel position, facing their opponent.
 function finish() {
-  stage.playing = false; stage.cur = null; stage.waiting = false;
+  stage.playing = false; stage.cur = null; stage.waiting = false; stage.blocker = null;
+  setPrompt(false);
   $("picks").innerHTML = ""; $("timerrail").hidden = true;
-  $("textbox").innerHTML = '<span class="empty">Scene over. Press Play scene to run it again.</span>';
+  stage.actors.forEach((a) => { a.offstage = false; walk(a, a.home); a.endFacing = inward(a); if (a.target === null) { a.facing = a.endFacing; a.endFacing = null; } });
+  showText('<span class="empty">Scene over. Everyone walks home, as before a duel. Press Play scene to run it again.</span>', null);
+  drawActors();
   updateWhere();
 }
 
 function advance() {
-  if (!stage.playing || stage.waiting) return;
+  if (!stage.playing || stage.waiting || stage.blocker) return;
   const l = stage.cur;
   if (l && stage.revealed < l.t.visible) return revealAll();
-  const nd = conv.nodes[stage.node];
-  stage.line++;
-  if (stage.line < nd.lines.length) return showLine(nd.lines[stage.line]);
-  afterLines(nd, 0);
+  runSteps(conv.nodes[stage.node], stage.step + 1);
 }
 
 function revealAll() {
@@ -1331,13 +1525,14 @@ function revealAll() {
   applyReveal(); revealComplete();
 }
 
+// Options only after a full reveal. Staging after the last line runs first, so it lands before them.
 function revealComplete() {
   const nd = conv.nodes[stage.node];
   if (!nd) return;
-  if (stage.line >= nd.lines.length - 1 && nd.choices.length) {
-    const avail = nd.choices.filter((c) => !c.gate || (stage.tags.has(c.gate) !== c.neg));
-    if (avail.length) offer(nd, avail);
-  }
+  const lastLine = !nd.steps.slice(stage.step + 1).some(isLine);
+  if (lastLine && nd.choices.some((c) => !c.gate || (stage.tags.has(c.gate) !== c.neg)))
+    return runSteps(nd, stage.step + 1);
+  setPrompt(true);
 }
 
 function applyReveal() {
@@ -1355,9 +1550,31 @@ function paintTags() {
 
 function updateWhere() {
   const nd = conv && conv.nodes[stage.node];
+  const line = nd ? nd.steps.slice(0, stage.step + 1).filter(isLine).length : 0;
   $("stage-where").textContent = stage.playing && nd
-    ? `${nd.label ? "# " + nd.label : "opening"} · line ${stage.line + 1}/${Math.max(1, nd.lines.length)}`
+    ? `${nd.label ? "# " + nd.label : "opening"} · line ${Math.max(1, line)}/${Math.max(1, nd.lines.length)}` +
+      (stage.blocker ? ` · ${stage.blocker.key} walking` : "")
     : "";
+}
+
+// Walks, flash poses, and the walk a blocked script is waiting on.
+function moveActors(dt, now) {
+  stage.actors.forEach((a) => {
+    if (a.flash && now >= a.flashUntil) a.flash = null;
+    if (a.target === null) return;
+    const d = a.target - a.x, stepPct = WALK_SPEED * dt;
+    if (Math.abs(d) > stepPct) { a.x += Math.sign(d) * stepPct; return; }
+    a.x = a.target; a.target = null;
+    if (a.endFacing) { a.facing = a.endFacing; a.endFacing = null; }
+  });
+  if (stage.actors.size) drawActors();
+  placeBubble();
+
+  const b = stage.blocker;
+  if (stage.playing && b && b.target === null) {
+    stage.blocker = null;
+    runSteps(conv.nodes[stage.node], stage.step + 1);
+  }
 }
 
 /* Deterministic per (character, time step) — the same hash the Unity animator uses,
@@ -1408,6 +1625,7 @@ function frame(now) {
     }
   }
 
+  moveActors(dt, now / 1000);
   animateChars(now / 1000);
   requestAnimationFrame(frame);
 }
@@ -1600,6 +1818,11 @@ const SNIPPETS = {
   node:   () => insertAt("\n# new_node\n", 1),
   line:   () => insertAt("\nSPEAKER: \n", 1),
   choice: () => insertAt("\n> option text -> target\n", 1),
+  thought: () => insertAt("\n~ \n", 1),
+  move:   () => insertAt(`\n@move ${stagedName()} to center\n`, 1),
+  enter:  () => insertAt(`\n@enter ${stagedName()} from right to center\n`, 1),
+  face:   () => insertAt(`\n@face ${stagedName()} left\n`, 1),
+  pose:   () => insertAt(`\n@pose ${stagedName()} bark flash\n`, 1),
   tag:    () => insertAt("\n@tag name\n", 1),
   perk:   () => insertAt("\n@perk Scattershot\n", 1),
   grant:  () => insertAt("\n@grant Upgrade Name\n", 1),
@@ -1651,12 +1874,16 @@ function uniqueProfileName(base, except = -1) {
   for (let i = 2; ; i++) if (!taken.has(`${base} ${i}`.toLowerCase())) return `${base} ${i}`;
 }
 
+// Staging snippets name the speaker under the cursor, so a command lands ready for them.
+const stagedName = () => cursorSpeaker() || "SPEAKER";
+
 // The speaker of the line holding the cursor, or null on a node, choice, directive or comment.
 function cursorSpeaker() {
   const v = srcEl.value, s = srcEl.selectionStart;
   const a = v.lastIndexOf("\n", s - 1) + 1;
   let b = v.indexOf("\n", s); if (b < 0) b = v.length;
   const t = v.slice(a, b).trim();
+  if (t[0] === "~") return PLAYER;
   if (!t || "#>@".includes(t[0]) || t.startsWith("//")) return null;
   const c = speakerColon(t);
   return c > 0 ? t.slice(0, c).trim() : null;
@@ -1984,7 +2211,7 @@ $("btn-download").addEventListener("click", () => {
   URL.revokeObjectURL(a.href);
 });
 $("btn-addcast").addEventListener("click", () => {
-  cast.push({ key: "NEW_SPEAKER", side: "Left", colour: "#cccccc" });
+  cast.push({ key: "NEW_SPEAKER", colour: "#cccccc" });
   save(); renderCast(); recompute();
 });
 $("btn-copy").addEventListener("click", async () => {

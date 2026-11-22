@@ -36,12 +36,19 @@ Nothing changes in your script until you press **Replace script**.
 # opening                       a scene section ("node")
 SHERIFF: Hold it right there.   who speaks, then what they say
 {PLAYER}: Easy now.             the player's line
+~ He's bluffing.                the player thinking (a subtitle, no bubble)
+@move SHERIFF to center         walk to a mark in the scene; the next line waits
+@enter SHERIFF from right to center   start off screen and walk in
+@face SHERIFF left              turn at once
+@pose SHERIFF bark flash        a pose from their sprite sheet; "flash" makes it brief
 > "Back off" -> fight           a choice the player can pick, jumping to "fight"
 -> END                          finish the conversation
 // a note to yourself           ignored by the game
 ```
 
-The full rules are in the game project's `Docs/dialogue-system-spec.md`. That document is the authority, and this tool follows it.
+Add `&` at the end of a `@move` or `@enter` to carry on while they walk. `home` is everyone's starting spot.
+
+The full rules are in the game project's `Docs/dialogue-system-spec.md` and `Docs/in-scene-dialogue-spec.md` (thoughts and staging). Those documents are the authority, and this tool follows them.
 
 ## How it works (for developers)
 
@@ -56,7 +63,7 @@ tests/                 automated tests (Node's built-in test runner)
   fixtures/            sample scripts; real_*.txt are copies of the game's own scripts
 ```
 
-- **Parser** reads a script into nodes, lines and choices. It copies the game's C# parser (`DialogueParser.cs`). If the two disagree, the C# one is right.
+- **Parser** reads a script into nodes, each with an ordered list of steps (lines, thoughts and staging), and choices. It copies the game's C# parser (`DialogueParser.cs`). If the two disagree, the C# one is right.
 - **Validator** finds problems such as a jump to a missing node, or an unknown speaker.
 - **Converter** is a chain of simple rules, tried in order, for each line. Lines it can't place become `// ?? ...` comments.
 - **Why a plain script and not a module?** Browsers block modules when a page is opened as a file, and we want double-click-to-open.
@@ -92,6 +99,7 @@ To only look at an old state, use `git checkout savepoint-piece2`, then `git che
 - Never tested with the real browser file dialogs or the real Unity project import. Check both once.
 - The `(tag)` suffix after a choice (e.g. `> "Sorry"(feel sorry) -> a`) is kept as written but the game doesn't support it yet.
 - The speaker list and perk names are built into the tool. Loading them from the game is planned.
+- The Stage is a stand-in for the scene. It gives every named speaker a body; in the game, a speaker with no body in the scene speaks in a subtitle instead. Only `left`, `center` and `right` are known marks, and other marks get made-up positions. Poses show as names, because the tool can't see sprite sheets.
 - The page has no `<!doctype>`, so browsers run it in compatibility mode. Fixing it may shift the layout, so it is deferred.
 - Everything lives in one browser's storage: one script at a time, no sync.
 
@@ -101,6 +109,7 @@ Newest first. Add an entry for every change: what changed, and why.
 
 | Date | Tag | Change | Why |
 |---|---|---|---|
+| 2026-11-22 | `savepoint-in-scene` | `~` thoughts and `@move` / `@enter` / `@face` / `@pose` staging: parser, checks, highlighting, toolbar, Syntax tab. The Stage is now a small scene with bodies, bubbles, subtitles and walks. The Cast list loses its side. | The game replaced portraits with in-scene dialogue |
 | 2026-11-04 | | `index.html` redirect and `.nojekyll` | GitHub Pages showed the README instead of the editor |
 | 2026-10-27 | `savepoint-piece3` | Open / Download `.txt`; quoted speech no longer keeps a trailing comma | Avoid copy-paste; `"Move," he said.` gave `Move,` |
 | 2026-10-27 | `savepoint-piece2` | Import dialog shows a live preview and a notes list | Writers can review guesses before replacing their script |

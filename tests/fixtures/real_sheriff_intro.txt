@@ -2,15 +2,13 @@
 //
 // The first meeting. Sets `met_sheriff`, which a rematch file can read.
 //
-// Doubles as the format's worked example. A two-hander on purpose: SHERIFF holds the right side and
-// {PLAYER} the left, so both portraits are exercised and the dimming reads. Every piece of the
-// grammar appears at least once — TMP colour, all four motion effects, both timing cues, a tag gate,
-// a negated gate, a timer with a fallback, fallthrough, and an explicit END.
+// Doubles as the format's worked example: a two-hander with TMP colour, all four motion effects,
+// both timing cues, a tag gate, a negated gate, a timer with a fallback, fallthrough, and an explicit
+// END. No staging yet (@move, @enter, @face, @pose; see Docs/in-scene-dialogue-spec.md §3).
 //
 // Note this file names SHERIFF rather than using {ENEMY}. That is the choice between a scene written
-// for one specific opponent and one reusable across several — see the catalogue notes. Don't use
-// both for the same character: they are two speakers as far as the portrait staging is concerned,
-// and they would fight over the same side.
+// for one specific opponent and one reusable across several. SHERIFF resolves to the actor whose
+// speaker key is SHERIFF, so the opponent's prefab needs that key; {ENEMY} needs none.
 
 # opening
 SHERIFF: You picked the <color=#c81e1e>wrong town</color>, stranger.

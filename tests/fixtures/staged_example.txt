@@ -1,0 +1,18 @@
+# opening
+{PLAYER}: Quiet town.
+~ Too quiet. Somebody's watching.
+@enter SHERIFF from right to center
+@pose SHERIFF bark flash
+SHERIFF: You picked the <color=#c81e1e>wrong town</color>, stranger.
+@move SHERIFF to right_close &
+{PLAYER}: I've heard that one before.
+@face SHERIFF right
+SHERIFF: Ten paces.[pause=0.4] [shake]You know how this goes.[/shake]
+@face SHERIFF left
+@pose SHERIFF shoot
+
+# threat
+@timer 4 -> back_down
+SHERIFF: Well?[pause=0.5] Say something.
+> "Just passing through."               -> passing
+> [!cocky] Say nothing.                 -> back_down

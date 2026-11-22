@@ -1,7 +1,5 @@
-// The first meeting. Sets `met_sheriff`, which a rematch file can read.
-//
-// A two-hander: SHERIFF holds the right side and {PLAYER} the left, so both
-// portraits are exercised and the dimming reads.
+// MENTOR goes over the duel rules with {PLAYER}. No stage plays this file yet.
+// MENTOR speaks from the actor keyed MENTOR; with none in the scene, the lines show as subtitles.
 
 # opening
 MENTOR: Alright, let's go over the basic again.
