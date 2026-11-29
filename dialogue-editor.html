@@ -708,6 +708,7 @@ button:disabled:hover { background: var(--surface2); border-color: var(--line); 
           <button data-snip="exit" title="Walk off screen on one side">exit</button>
           <button data-snip="face">face</button>
           <button data-snip="pose" title="Hold a pose; add flash for a one-off gesture">pose</button>
+          <button data-snip="wait" title="Clear the line on screen and wait before the next one">wait</button>
         </div>
         <div class="group">
           <span class="grouplabel">Motion</span>
@@ -1190,7 +1191,8 @@ $("tab-syntax").innerHTML = `
   <tr><td>… &amp;</td><td>Last on <code>@move</code>, <code>@enter</code> or <code>@exit</code>: the script carries on while they walk.</td></tr>
   <tr><td>@face NAME left</td><td>Turns NAME at once. <code>left</code> or <code>right</code>.</td></tr>
   <tr><td>@pose NAME bark</td><td>Shows a slice from their sheet and holds it, until another pose, a walk, or <code>@pose NAME idle</code>.</td></tr>
-  <tr><td>@pose NAME bark flash</td><td>A one-off gesture: shows briefly, then settles back. Doesn't wait.</td></tr></table>
+  <tr><td>@pose NAME bark flash</td><td>A one-off gesture: shows briefly, then settles back. Doesn't wait.</td></tr>
+  <tr><td>@wait 0.5</td><td>Hides the line on screen and waits that many seconds before the next one. Presses are ignored meanwhile. <code>@wait 0</code> just hides it.</td></tr></table>
   <p class="hint">NAME is a speaker key, as on lines. Marks live in the scene and poses on the sprite
   sheet, so neither can be checked here. The Stage knows <code>left</code>, <code>center</code> and
   <code>right</code>; any other mark gets a stand-in position, labelled in italics. At the end of a
@@ -1326,7 +1328,7 @@ const NO_COLOUR = "#9A9086";
 
 const stage = {
   playing: false, node: 0, step: 0, revealed: 0, acc: 0,
-  pauseLeft: 0, pauseAt: 0, tags: new Set(), waiting: false, prompt: false, hops: 0,
+  pauseLeft: 0, pauseAt: 0, tags: new Set(), waiting: false, prompt: false, hops: 0, holdLeft: 0,
   timeLeft: 0, timeTotal: 0, cur: null, speaker: null, blocker: null, hits: [], last: 0,
   actors: new Map(), marks: new Map(), conv: null, example: null,
   from: null      // where Restart goes back to: null for the top, else a locateLine result
@@ -1346,6 +1348,7 @@ function buildScene(startLine) {
   const marks = new Map(Object.entries(MARKS));
   const entrances = new Map();
   stage.conv.nodes.forEach((nd) => nd.steps.forEach((s) => {
+    if (s.op === "wait") return;
     keys.push(s.op ? s.actor : s.who);
     // Off screen at the start only if their first @enter/@exit is an @enter.
     if ((s.op === "enter" || s.op === "exit") && !entrances.has(s.actor.toLowerCase())) entrances.set(s.actor.toLowerCase(), s);
@@ -1434,7 +1437,7 @@ function startPlay(from, example) {
   if (from && !c.nodes[from.node]) from = null;
   Object.assign(stage, {
     playing: true, node: 0, step: 0, revealed: 0, acc: 0, pauseLeft: 0, pauseAt: 0,
-    tags: new Set(), waiting: false, hops: 0, timeLeft: 0, timeTotal: 0, cur: null, blocker: null,
+    tags: new Set(), waiting: false, hops: 0, holdLeft: 0, timeLeft: 0, timeTotal: 0, cur: null, blocker: null,
     last: performance.now(), from: from || null, conv: c, example: example || null
   });
   setPrompt(false);
@@ -1473,9 +1476,20 @@ function runSteps(nd, from) {
   for (stage.step = from; stage.step < nd.steps.length; stage.step++) {
     const s = nd.steps[stage.step];
     if (isLine(s)) return showLine(s);
-    if (runStaging(s)) return;
+    if (s.op === "wait" ? hold(s.seconds) : runStaging(s)) return;
   }
   afterLines(nd);
+}
+
+// '@wait': clears the line on screen, then true if there is time to wait out. The frame loop resumes.
+function hold(seconds) {
+  stage.cur = null;
+  showText("", null);
+  setPrompt(false);
+  if (seconds <= 0) return false;
+  stage.holdLeft = seconds; stage.hops = 0;
+  updateWhere();
+  return true;
 }
 
 // True when a blocking walk started; the frame loop carries on once they arrive.
@@ -1591,7 +1605,7 @@ function goTo(label) {
 
 // Before a duel, StageRunner walks everyone to their duel position, facing their opponent.
 function finish() {
-  stage.playing = false; stage.cur = null; stage.waiting = false; stage.blocker = null;
+  stage.playing = false; stage.cur = null; stage.waiting = false; stage.blocker = null; stage.holdLeft = 0;
   setPrompt(false);
   $("picks").innerHTML = ""; $("timerrail").hidden = true;
   stage.actors.forEach((a) => { a.offstage = false; walk(a, a.home); a.endFacing = inward(a); if (a.target === null) { a.facing = a.endFacing; a.endFacing = null; } });
@@ -1601,7 +1615,7 @@ function finish() {
 }
 
 function advance() {
-  if (!stage.playing || stage.waiting || stage.blocker) return;
+  if (!stage.playing || stage.waiting || stage.blocker || stage.holdLeft > 0) return;
   if (revealing()) return revealAll();
   runSteps(stage.conv.nodes[stage.node], stage.step + 1);
 }
@@ -1646,7 +1660,8 @@ function updateWhere() {
   const line = nd ? nd.steps.slice(0, stage.step + 1).filter(isLine).length : 0;
   $("stage-where").textContent = stage.playing && nd
     ? `${stage.example ? "manual example · " : ""}${nd.label ? "# " + nd.label : "opening"} · line ${Math.max(1, line)}/${Math.max(1, nd.lines.length)}` +
-      (stage.blocker ? ` · ${stage.blocker.key} walking` : "")
+      (stage.blocker ? ` · ${stage.blocker.key} walking` : "") +
+      (stage.holdLeft > 0 ? " · waiting" : "")
     : "";
 }
 
@@ -1707,6 +1722,11 @@ function frame(now) {
         if (!revealing()) revealComplete();
       }
     }
+  }
+
+  if (stage.playing && stage.holdLeft > 0) {
+    stage.holdLeft -= dt;
+    if (stage.holdLeft <= 0) { stage.holdLeft = 0; runSteps(stage.conv.nodes[stage.node], stage.step + 1); }
   }
 
   if (stage.playing && stage.waiting && stage.timeTotal > 0) {
@@ -1919,6 +1939,7 @@ const SNIPPETS = {
   exit:   () => insertAt(`\n@exit ${stagedName()} to right\n`, 1),
   face:   () => insertAt(`\n@face ${stagedName()} left\n`, 1),
   pose:   () => insertAt(`\n@pose ${stagedName()} bark flash\n`, 1),
+  wait:   () => insertAt("\n@wait 0.5\n", 1),
   tag:    () => insertAt("\n@tag name\n", 1),
   perk:   () => insertAt("\n@perk Scattershot\n", 1),
   grant:  () => insertAt("\n@grant Upgrade Name\n", 1),

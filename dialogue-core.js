@@ -327,12 +327,19 @@
           cur.timer = secs; cur.timerTo = to;
           return;
         }
+        // '@wait SECONDS' runs in order with the lines, like staging. Mirrors DialogueParser.ReadWait.
+        if (name === "wait") {
+          const secs = arg ? Number(arg) : NaN;
+          if (!Number.isFinite(secs) || secs < 0) { warn(n, "<code>@wait</code> needs a length in seconds, as <code>@wait 0.5</code>. Dropped.", "err"); return; }
+          cur.steps.push({ line: n, op: "wait", seconds: secs });
+          return;
+        }
         if (STAGING.includes(name)) {
           const s = readStaging(name, arg, n, warn);
           if (s) cur.steps.push(s);
           return;
         }
-        warn(n, `Unknown directive <code>@${esc(name)}</code>. Known: @tag, @untag, @perk, @grant, @timer, @move, @enter, @exit, @face, @pose.`, "err");
+        warn(n, `Unknown directive <code>@${esc(name)}</code>. Known: @tag, @untag, @perk, @grant, @timer, @move, @enter, @exit, @face, @pose, @wait.`, "err");
         return;
       }
 
@@ -449,6 +456,7 @@
     if (cast.length) {
       const named = new Set();
       nodes.forEach((nd) => nd.steps.forEach((s) => {
+        if (s.op === "wait") return;
         const key = s.op ? s.actor : s.who;
         if (same(key, ENEMY) || named.has(key.toLowerCase())) return;
         named.add(key.toLowerCase());
@@ -639,7 +647,7 @@
         continue;
       }
 
-      if (/^@(tag|untag|perk|grant|timer|move|enter|exit|face|pose)\b/i.test(t)) {
+      if (/^@(tag|untag|perk|grant|timer|move|enter|exit|face|pose|wait)\b/i.test(t)) {
         ensureStartNode();
         output.push(t);
         continue;

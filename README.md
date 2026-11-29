@@ -43,6 +43,7 @@ SHERIFF: Hold it right there.   who speaks, then what they say
 @exit SHERIFF to right          walk off screen on that side
 @face SHERIFF left              turn at once
 @pose SHERIFF bark flash        a pose from their sprite sheet; "flash" makes it brief
+@wait 0.5                       hide the line on screen and wait before the next one
 > "Back off" -> fight           a choice the player can pick, jumping to "fight"
 -> END                          finish the conversation
 // a note to yourself           ignored by the game
@@ -113,6 +114,7 @@ Newest first. Add an entry for every change: what changed, and why.
 
 | Date | Tag | Change | Why |
 |---|---|---|---|
+| 2026-11-29 | | `@wait SECONDS`: parser, checks, converter, toolbar, Syntax tab, Manual, Stage. It hides the line on screen and holds before the next step; presses are ignored meanwhile. | The game gained `@wait` |
 | 2026-11-22 | | `@exit NAME to left\|right`: parser, checks, toolbar, Syntax tab, Manual, Stage. A `[pause]` at the end of a line now holds before the next step. The preview wraps between words, not inside them. | The game gained `@exit`; a trailing pause was skipped, so a walk after it started at once; words split across lines |
 | 2026-11-22 | `savepoint-manual` | The Guide becomes a Manual: one scrolling reference, grouped by topic, each entry giving its forms, rules and examples. Contents follow the scroll. No longer opens by itself. | Writers wanted a reference to look things up in, not a step-by-step tutorial |
 | 2026-11-22 | `savepoint-guide` | A Guide: 17 short lessons over the script pane, each example playable on the Stage (without touching the script) or copyable into it. Opens by itself on a first visit. | Writers learn the format by trying it, not from a reference table |

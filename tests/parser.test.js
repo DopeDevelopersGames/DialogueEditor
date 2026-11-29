@@ -205,6 +205,22 @@ test("@exit reads its actor and side, and takes &", () => {
   assert.deepEqual([b.side, b.blocks], ["left", false]);
 });
 
+test("@wait reads its seconds in order with the lines, and names no actor", () => {
+  const conv = parseConversation("SHERIFF: One.\n@wait 1.5\n@wait 0\nSHERIFF: Two.");
+  const [, a, b] = conv.nodes[0].steps;
+  assert.deepEqual([a.op, a.seconds, b.seconds], ["wait", 1.5, 0]);
+  assert.equal(conv.nodes[0].lines.length, 2);
+  assert.deepEqual(validate(conv, CAST), []);
+});
+
+test("a malformed @wait is dropped as an error", () => {
+  for (const bad of ["@wait", "@wait -1", "@wait soon", "@wait 0.5s"]) {
+    const conv = parseConversation(bad);
+    assert.equal(conv.nodes[0].steps.length, 0, bad);
+    assert.equal(conv.warns[0].sev, "err", bad);
+  }
+});
+
 test("a trailing & stops a walk blocking, written apart or attached", () => {
   const [a, b] = steps("@move X to left &\n@enter X from left to right&");
   assert.equal(a.blocks, false);

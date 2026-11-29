@@ -298,6 +298,19 @@ SHERIFF: Don't make me use this.
 @pose SHERIFF idle`)
     ]},
 
+    { group: "Staging", title: "Wait", forms: ["@wait SECONDS", "@wait 0"], body: [
+      `<ul>
+         <li>Hides the line on screen, bubble or subtitle, and waits that many seconds before the next one.</li>
+         <li>Presses do nothing while it waits, so the player can't skip the beat.</li>
+         <li><code>@wait 0</code> just hides the line and carries straight on.</li>
+         <li>Unlike <code>[pause]</code>, which holds mid-line with the text still up, this clears it.</li>
+       </ul>`,
+      ex(`
+SHERIFF: You hear that?
+@wait 1.5
+SHERIFF: ...Me neither.`)
+    ]},
+
     { group: "Staging", title: "Marks and home", forms: ["left", "center", "right", "home"], body: [
       `<ul>
          <li>Marks are named spots in the game scene. <code>left</code>, <code>center</code> and
@@ -312,7 +325,7 @@ SHERIFF: Don't make me use this.
     { group: "Staging", title: "Running order", forms: [], body: [
       `<ul>
          <li><b>Staging</b> (<code>@move</code>, <code>@enter</code>, <code>@exit</code>, <code>@face</code>,
-             <code>@pose</code>) happens exactly where it's written, between the lines around it.</li>
+             <code>@pose</code>) and <code>@wait</code> happen exactly where they're written, between the lines around them.</li>
          <li><b>Consequences</b> (<code>@tag</code>, <code>@untag</code>, <code>@perk</code>,
              <code>@grant</code>, <code>@timer</code>) happen the moment the section starts, wherever
              they're written.</li>
