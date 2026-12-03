@@ -1,0 +1,2 @@
+# Fixtures are byte-exact: tests check line endings, so a Windows checkout must not convert them.
+tests/fixtures/** -text

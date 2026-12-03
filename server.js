@@ -10,7 +10,7 @@ const { spawn } = require("node:child_process");
 const { parseArgs } = require("node:util");
 
 const APP = "dialogue-desk";
-const VERSION = "1.0.0";
+const VERSION = "1.0.1";
 const DEFAULT_PORT = 5170;
 const DIALOGUE_DIR = "Assets/Resources/Dialogue";
 const SCAN_EXT = /\.(asset|prefab|unity)$/i;
