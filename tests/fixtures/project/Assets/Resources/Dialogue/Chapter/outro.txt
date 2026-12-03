@@ -1,0 +1,4 @@
+{PLAYER}: So long.
+@tag knows_secret
+> [seen:intro] Tip hat -> END
+> [seen:lonely] Remember the lonely one -> END

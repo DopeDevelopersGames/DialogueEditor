@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &100
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_EditorClassIdentifier: Assembly-CSharp::StoryFlags
+  startingTags:
+  - debug_only
+--- !u!114 &200
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_EditorClassIdentifier: Assembly-CSharp::HubCharacter
+  speakerKey: SHERIFF
+  requiredTags:
+  - seen:intro
+  forbiddenTags: []
+  beats:
+  - dialogueId: outro
+    requiredTags: []
+    forbiddenTags: []
+  idleDialogueId: intro
+--- !u!1001 &300
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  m_Modification:
+    m_Modifications:
+    - target: {fileID: 1, guid: 0123456789abcdef0123456789abcdef, type: 3}
+      propertyPath: dialogueId
+      value: intro
+      objectReference: {fileID: 0}

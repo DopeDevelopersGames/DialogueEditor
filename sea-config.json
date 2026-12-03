@@ -1,0 +1,10 @@
+{
+  "main": "server.js",
+  "disableExperimentalSEAWarning": true,
+  "useCodeCache": false,
+  "assets": {
+    "dialogue-editor.html": "dialogue-editor.html",
+    "dialogue-core.js": "dialogue-core.js",
+    "dialogue-manual.js": "dialogue-manual.js"
+  }
+}

@@ -272,3 +272,19 @@ test("issues come back sorted by line", () => {
   const lines = issues.map((i) => i.line);
   assert.deepEqual(lines, [...lines].sort((x, y) => x - y));
 });
+
+test("@blackout and @clear_blackout are file-wide and open no node", () => {
+  const conv = parseConversation("@blackout\n# a\nSHERIFF: hi\n-> END\n");
+  assert.equal(conv.backdrop, "black");
+  assert.equal(conv.nodes.length, 1);
+  assert.equal(conv.warns.length, 0);
+  assert.equal(parseConversation("@clear_blackout\nSHERIFF: hi\n").backdrop, "clear");
+});
+
+test("[small] is a known style, not a motion effect", () => {
+  const warns = [];
+  const t = parseEffects("a [small]bc[/small] d", warns, 1);
+  assert.equal(warns.length, 0);
+  assert.equal(t.effects.length, 0);
+  assert.deepEqual(t.styles.map((s) => s.small), [false, false, true, true, false, false]);
+});

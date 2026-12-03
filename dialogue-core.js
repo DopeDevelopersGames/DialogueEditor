@@ -14,7 +14,8 @@
 
   const FX = ["shake", "wave", "wobble", "jump", "impact"];
   const TIMING = ["speed", "pause"];
-  const KNOWN_FX = FX.concat(TIMING);
+  const SMALL = "small";   // a TMP style (smaller, dimmed), not a motion span. Mirrors DialogueEffectParser.
+  const KNOWN_FX = FX.concat(TIMING, [SMALL]);
   const PERKS = ["Scattershot", "Fly", "NineLives", "Syncopation"];
   const SEEN_PREFIX = "seen:";
   const PLAYER = "{PLAYER}", ENEMY = "{ENEMY}";
@@ -51,7 +52,7 @@
     const out = [];
     const effects = [], speeds = [], pauses = [], styles = [];
     const open = [];
-    const tmp = { color: null, bold: false, italic: false };
+    const tmp = { color: null, bold: false, italic: false, small: false };
     let visible = 0, i = 0;
     raw = raw || "";
 
@@ -97,6 +98,8 @@
         i = rb + 1;
 
         if (!name) { warn("Empty tag <code>[]</code>. Dropped."); continue; }
+
+        if (name.toLowerCase() === SMALL) { tmp.small = !closing; continue; }
 
         if (closing) {
           let k = -1;
@@ -221,7 +224,7 @@
     const warns = [];
     const nodes = [];
     const labels = new Set();
-    let cur = null;
+    let cur = null, backdrop = null;
 
     const warn = (line, msg, sev) => warns.push({ line, msg, sev: sev || "warn" });
     // `lines` is `steps` without the staging, for counts and effect lists.
@@ -246,6 +249,11 @@
         cur = blank(label, n);
         return;
       }
+
+      // File-wide, read before the implicit node so a top-of-file one doesn't open it. Mirrors DialogueParser.
+      const lower = t.toLowerCase();
+      if (lower === "@blackout") { backdrop = "black"; return; }
+      if (lower === "@clear_blackout") { backdrop = "clear"; return; }
 
       if (!cur) cur = blank("", n);   // implicit opening node
 
@@ -339,7 +347,7 @@
           if (s) cur.steps.push(s);
           return;
         }
-        warn(n, `Unknown directive <code>@${esc(name)}</code>. Known: @tag, @untag, @perk, @grant, @timer, @move, @enter, @exit, @face, @pose, @wait.`, "err");
+        warn(n, `Unknown directive <code>@${esc(name)}</code>. Known: @tag, @untag, @perk, @grant, @timer, @move, @enter, @exit, @face, @pose, @wait, and the file-wide @blackout and @clear_blackout.`, "err");
         return;
       }
 
@@ -365,7 +373,7 @@
 
     const byLabel = new Map();
     nodes.forEach((nd, i) => { if (nd.label && !byLabel.has(nd.label.toLowerCase())) byLabel.set(nd.label.toLowerCase(), i); });
-    return { nodes, byLabel, warns };
+    return { nodes, byLabel, warns, backdrop };
   }
 
   /* Where a preview should start for source line n: the node holding it, and the first step
@@ -417,7 +425,8 @@
      CHECKS — the cross-cutting ones the line parser cannot see
      ================================================================== */
 
-  function validate(conv, cast) {
+  // `projectGates`: gates are checked across the project by validateProject instead of in-file.
+  function validate(conv, cast, projectGates) {
     const out = conv.warns.slice();
     const { nodes, byLabel } = conv;
     const has = (l) => l && (l.toLowerCase() === "end" || byLabel.has(l.toLowerCase()));
@@ -437,7 +446,7 @@
           out.push({ line: c.line, sev: "err", msg: `Choice targets <code>-&gt; ${esc(c.target)}</code>, which is not a node in this file.` });
         if (c.gate) {
           const g = c.gate.toLowerCase();
-          if (g.startsWith(SEEN_PREFIX)) return;
+          if (g.startsWith(SEEN_PREFIX) || projectGates) return;
           if (!written.has(g))
             out.push({ line: c.line, sev: "warn", msg: `<code>[${esc(c.gate)}]</code> is never set by <code>@tag</code> in this file, so this option can never appear here. Likely a typo — or it is set in another conversation.` });
         }
@@ -491,6 +500,63 @@
     }
 
     out.sort((a, b) => a.line - b.line);
+    return out;
+  }
+
+  /* ==================================================================
+     PROJECT CHECKS — local mode only. `project` is the server's /api/project
+     ================================================================== */
+
+  const DIALOGUE_ROOT = "Assets/Resources/Dialogue/";
+  const idOf = (path) => path.split("/").pop().replace(/\.txt$/i, "");
+  const hasId = (project, id) => project.ids.some((e) => same(e.id, id));
+
+  // Tags some script sets with @tag, leaving out the dialogue file `except` (its live buffer stands in).
+  function tagsSetIn(project, except) {
+    const own = except && DIALOGUE_ROOT + except;
+    return new Set(project.tagsSet.filter((t) => t.file !== own).map((t) => t.tag.toLowerCase()));
+  }
+
+  // Checks the file at dialogue path `path` against the rest of the project. Same shape as validate.
+  function validateProject(conv, project, path) {
+    const out = [];
+    const id = idOf(path);
+    const others = project.ids.filter((e) => same(e.id, id)).flatMap((e) => e.paths).filter((p) => p !== path);
+    if (others.length)
+      out.push({ line: 1, sev: "err", msg: `Another file has the ID <code>${esc(id)}</code>: ${others.map((p) => `<code>${esc(p)}</code>`).join(", ")}. The game loads only one of them. Rename or delete one.` });
+
+    const set = tagsSetIn(project, path);
+    conv.nodes.forEach((nd) => nd.tags.forEach((t) => set.add(t.toLowerCase())));
+    conv.nodes.forEach((nd) => nd.choices.forEach((c) => {
+      if (!c.gate) return;
+      const shows = c.neg ? "always shows" : "can never appear";
+      const g = c.gate.toLowerCase();
+      if (g.startsWith(SEEN_PREFIX)) {
+        if (!hasId(project, c.gate.slice(SEEN_PREFIX.length).trim()))
+          out.push({ line: c.line, sev: "warn", msg: `<code>[${esc(c.gate)}]</code> names no dialogue file, so this option ${shows}.` });
+      } else if (!set.has(g))
+        out.push({ line: c.line, sev: "warn", msg: `<code>[${esc(c.gate)}]</code> is never set by <code>@tag</code> in any script, so this option ${shows}. Likely a typo.` });
+    }));
+    out.sort((a, b) => a.line - b.line);
+    return out;
+  }
+
+  // Issues outside the scripts, in configs and scenes: {file, line, sev, msg}. Script gates show on their own file.
+  function projectIssues(project) {
+    const out = [];
+    const set = tagsSetIn(project);
+    project.dialogueRefs.forEach((r) => {
+      if (r.id && !hasId(project, r.id))
+        out.push({ file: r.file, line: r.line, sev: "err", msg: `<code>dialogueId: ${esc(r.id)}</code> matches no dialogue file.` });
+    });
+    project.tagsRead.forEach((t) => {
+      if (t.kind === "gate") return;
+      const seen = t.tag.toLowerCase().startsWith(SEEN_PREFIX);
+      if (seen ? hasId(project, t.tag.slice(SEEN_PREFIX.length).trim()) : set.has(t.tag.toLowerCase())) return;
+      out.push({ file: t.file, line: t.line, sev: "warn", msg: seen
+        ? `<code>${esc(t.tag)}</code> in <code>${t.kind}</code> names no dialogue file.`
+        : `<code>${esc(t.tag)}</code> in <code>${t.kind}</code> is never set by <code>@tag</code> in any script.` });
+    });
     return out;
   }
 
@@ -774,6 +840,8 @@
     // parsing and validation
     splitTag, isKnownTag, isEffectTag, parseEffects, speakerColon,
     parseConversation, validate, locateLine,
+    // project checks (local mode)
+    validateProject, projectIssues,
     // conversion
     convertScript, translateGoogleDocToUnityScript,
     // helpers

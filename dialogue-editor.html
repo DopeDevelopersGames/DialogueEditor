@@ -664,6 +664,91 @@ button:disabled:hover { background: var(--surface2); border-color: var(--line); 
 }
 #import-notes { max-height: 130px; overflow: auto; }
 @media (max-width: 700px) { .import-cols { grid-template-columns: 1fr; } }
+
+.modal.ask { width: 560px; }
+.askbody { font-size: 14px; line-height: 1.5; }
+.askbody p { margin: 0 0 8px; }
+.askbody code, .reflist b { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; }
+.askbody code { background: var(--surface2); padding: 0 4px; border-radius: 2px; }
+.modal input[type="text"], .modal select {
+  font-family: "IBM Plex Mono", monospace; font-size: 13px; padding: 6px 9px;
+  background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.reflist {
+  max-height: 200px; overflow: auto; margin: 0 0 8px; padding: 6px 9px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius);
+  font-family: "IBM Plex Mono", monospace; font-size: 12px; line-height: 1.6;
+}
+.reflist div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.reflist b { color: var(--ink); font-weight: 600; margin-right: 6px; }
+.askwarn {
+  margin: 0 0 8px; padding: 7px 10px; font-size: 13.5px;
+  background: var(--warn-soft); color: var(--warn); border-left: 3px solid var(--warn);
+}
+
+/* ------------------------------------------------------------------ local mode
+   Only shown when the Dialogue Desk server answers: files read and written in the project. */
+.main.local { grid-template-columns: 230px minmax(0, 1.05fr) minmax(0, 1fr); }
+.filepane[hidden], .filetabs[hidden], .banner[hidden], .complete[hidden] { display: none; }
+.filebar button { padding: 4px 8px; }
+.tree { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 5px 0 30px; outline: none; }
+.tree.drop { background: var(--brass-soft); }
+.titem {
+  display: flex; align-items: center; gap: 6px; padding: 3px 10px;
+  font-size: 13.5px; white-space: nowrap; cursor: pointer; user-select: none;
+}
+.titem:hover { background: var(--brass-soft); }
+.titem.sel { background: var(--surface2); }
+.titem.active { box-shadow: inset 3px 0 var(--brass); font-weight: 700; }
+.titem.folder { color: var(--muted); font-weight: 600; }
+.titem.dup .tname { color: var(--err); }
+.titem.drop { outline: 1px dashed var(--brass); outline-offset: -1px; }
+.titem .tw { width: 10px; flex: 0 0 auto; font-size: 10px; color: var(--faint); }
+.titem .tname { overflow: hidden; text-overflow: ellipsis; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--brass); flex: 0 0 auto; }
+
+.filetabs {
+  display: flex; flex: 0 0 auto; overflow-x: auto; min-height: 31px;
+  background: var(--surface2); border-bottom: 1px solid var(--line);
+}
+.ftab {
+  display: flex; align-items: center; gap: 6px; flex: 0 0 auto;
+  border: 0; border-right: 1px solid var(--line); border-radius: 0; background: transparent;
+  padding: 5px 7px 5px 12px; font-family: "IBM Plex Mono", monospace; font-size: 12px; font-weight: 500; color: var(--muted);
+}
+.ftab:hover { border-color: var(--line); }
+.ftab[aria-selected="true"] { background: var(--bg); color: var(--ink); box-shadow: inset 0 2px var(--brass); }
+.ftab .x { font-size: 10.5px; color: var(--faint); padding: 0 4px; border-radius: 2px; }
+.ftab .x:hover { color: var(--err); background: var(--err-soft); }
+.ftnone { padding: 6px 12px; font-size: 12px; color: var(--faint); font-style: italic; }
+
+.banner {
+  display: flex; align-items: center; gap: 8px; flex: 0 0 auto; padding: 7px 12px;
+  background: var(--warn-soft); color: var(--warn); border-bottom: 1px solid var(--line);
+  font-size: 13px; font-weight: 600;
+}
+.banner button { padding: 3px 10px; font-size: 12px; }
+#source::placeholder { color: var(--faint); }
+
+.complete {
+  position: absolute; z-index: 30; min-width: 150px; max-width: 320px; max-height: 214px; overflow: auto;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+  font-family: "IBM Plex Mono", monospace; font-size: 12.5px;
+}
+.complete div { padding: 3px 10px; cursor: pointer; white-space: nowrap; }
+.complete div[aria-selected="true"] { background: var(--brass-soft); }
+
+.castrow.ro { grid-template-columns: auto 1fr auto; }
+.castrow.ro code { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; font-weight: 600; }
+.castrow.ro span { font-size: 13px; color: var(--muted); }
+.castrow .swatchdot { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); }
+.issue.proj { grid-template-columns: 1fr; gap: 2px; cursor: default; }
+.issue.proj .where { padding: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 940px) {
+  .main.local { grid-template-columns: 1fr; }
+  .filepane .tree { max-height: 240px; }
+}
 </style>
 
 <div class="app">
@@ -674,6 +759,7 @@ button:disabled:hover { background: var(--surface2); border-color: var(--line); 
       <input id="fid" type="text" value="sheriff_intro" spellcheck="false">
       <span class="ext">.txt</span>
     </div>
+    <button id="btn-save" title="Save to the project (Ctrl+S)" hidden>Save</button>
     <div class="spacer"></div>
     <button id="btn-manual" class="ghost" title="The script format, with examples to play">Manual</button>
     <button id="btn-open" class="ghost">Open .txt</button>
@@ -686,8 +772,22 @@ button:disabled:hover { background: var(--surface2); border-color: var(--line); 
   </header>
 
   <div class="main">
+    <!-- ------------------------------------------------------- files (local mode) -->
+    <section class="pane filepane" id="filepane" hidden>
+      <div class="panehead">Files <span class="count" id="stat-files"></span></div>
+      <div class="toolbar filebar">
+        <button id="btn-newfile" title="A new file in the selected folder">New file</button>
+        <button id="btn-newfolder">New folder</button>
+        <button id="btn-rename" title="Rename the selected file or folder (F2)">Rename</button>
+        <button id="btn-move" title="Move to another folder. Dragging works too.">Move</button>
+        <button id="btn-delete" title="Delete the selected file or empty folder (Del)">Delete</button>
+      </div>
+      <div class="tree" id="tree" tabindex="0" role="tree" aria-label="Dialogue files"></div>
+    </section>
+
     <!-- ------------------------------------------------------- script -->
     <section class="pane scriptpane">
+      <div class="filetabs" id="filetabs" role="tablist" aria-label="Open files" hidden></div>
       <div class="panehead">Script <span class="count" id="stat-lines"></span></div>
       <div class="toolbar">
         <div class="group">
@@ -768,12 +868,19 @@ button:disabled:hover { background: var(--surface2); border-color: var(--line); 
           <button data-snip="timer">timer</button>
         </div>
       </div>
+      <div class="banner" id="banner" hidden>
+        <span>This file changed on disk, and you have unsaved edits.</span>
+        <div class="spacer"></div>
+        <button id="btn-keep-mine" title="Keep your version; saving overwrites the disk">Keep mine</button>
+        <button id="btn-load-disk" title="Replace your edits with the disk version (Ctrl+Z brings them back)">Load disk version</button>
+      </div>
       <div class="editorwrap">
         <div class="gutter" id="gutter"></div>
         <div class="codebox">
           <pre id="highlight" class="code-shared" aria-hidden="true"></pre>
           <textarea id="source" class="code-shared" spellcheck="false"
                     aria-label="Dialogue script"></textarea>
+          <div class="complete" id="complete" role="listbox" hidden></div>
         </div>
       </div>
       <div class="manual" id="manual" role="dialog" aria-label="Manual" hidden>
@@ -867,7 +974,11 @@ button:disabled:hover { background: var(--surface2); border-color: var(--line); 
         <div class="tabbody" id="tab-cast" hidden>
           <div id="castlist"></div>
           <button id="btn-addcast" style="margin-top:8px">Add speaker</button>
-          <p class="hint">
+          <p class="hint" id="cast-local" hidden>
+            Read from the project's <code>SpeakerCatalogue</code>. Change speakers in Unity; this list
+            follows when the asset is saved. <code>{ENEMY}</code> needs no entry.
+          </p>
+          <p class="hint" id="cast-hint">
             The cast list is this tool's copy of your <code>SpeakerCatalogue</code>. It colours each
             figure in the Stage above, and lets Checks flag a name that isn't in it. It does not travel
             with the <code>.txt</code> — mirror it in Unity. <code>{ENEMY}</code> needs no entry; it
@@ -919,6 +1030,17 @@ button:disabled:hover { background: var(--surface2); border-color: var(--line); 
   </div>
 </div>
 
+<!-- Modal: questions and confirmations in local mode -->
+<div class="modal-overlay" id="ask-modal">
+  <div class="modal ask" role="dialog" aria-modal="true" aria-labelledby="ask-title">
+    <h3 id="ask-title"></h3>
+    <div class="askbody" id="ask-body"></div>
+    <input id="ask-input" type="text" spellcheck="false" aria-label="Name" hidden>
+    <select id="ask-select" aria-label="Folder" hidden></select>
+    <div class="actions" id="ask-actions"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="dialogue-core.js"></script>
@@ -929,7 +1051,7 @@ button:disabled:hover { background: var(--surface2); border-color: var(--line); 
 // Pure logic (parser, validator, converter) lives in dialogue-core.js.
 const {
   SEEN_PREFIX, PLAYER, STAGING, HOME_MARK, isLine, isEffectTag, speakerColon,
-  parseConversation, validate, locateLine,
+  parseConversation, validate, locateLine, validateProject, projectIssues,
   convertScript, esc
 } = DialogueCore;
 
@@ -946,6 +1068,15 @@ let cast = [
   { key: "{PLAYER}", colour: "#e8e6e0" }
 ];
 let conv = null, issues = [];
+
+// Local project mode: set once the server answers /api/ping. docs maps a dialogue path to
+// {text, disk, mtime, conflict, hist, sel, dot}; active is the path in the editor, or null.
+const local = {
+  on: false, ready: false, tree: { folders: [], files: [] }, folders: [], project: null,
+  docs: new Map(), open: [], active: null, sel: null, drag: null, collapsed: new Set()
+};
+// In local mode the project's SpeakerCatalogue replaces the tool's own cast list.
+const castList = () => (local.project ? local.project.speakers : cast);
 
 const SAMPLE = `// The first meeting. Sets \`met_sheriff\`, which a rematch file can read.
 //
@@ -1085,22 +1216,29 @@ function paint() {
 /* ------------------------------------------------------------ panels */
 function renderIssues() {
   const box = $("tab-issues");
-  const errs = issues.filter((i) => i.sev === "err").length;
+  // Local mode adds a Project list: configs and scenes, not this file.
+  const proj = local.project ? projectIssues(local.project) : [];
+  const all = issues.concat(proj);
+  const errs = all.filter((i) => i.sev === "err").length;
   const badge = $("badge-issues");
-  badge.textContent = issues.length;
-  badge.className = "badge" + (errs ? " err" : issues.length ? " warn" : "");
+  badge.textContent = all.length;
+  badge.className = "badge" + (errs ? " err" : all.length ? " warn" : "");
 
+  const projHtml = proj.length
+    ? `<h4 class="colh">Project <span class="count">${proj.length}</span></h4>` + proj.map((w) =>
+        `<div class="issue proj sev-${w.sev}"><span class="where">${esc(w.file)}:${w.line}</span><span>${w.msg}</span></div>`).join("")
+    : "";
   if (!issues.length) {
     box.innerHTML = `<div class="allclear">Nothing to report — this file is clean.</div>
       <p class="hint">Unity's <code>TenPaces &gt; Validate Dialogue</code> runs the same checks plus the
-      ones only it can do: <code>@grant</code> against real upgrade assets, and cross-file tags.</p>`;
+      ones only it can do: <code>@grant</code> against real upgrade assets, and cross-file tags.</p>` + projHtml;
     return;
   }
   box.innerHTML = issues.map((w) =>
     `<button class="issue sev-${w.sev}" data-line="${w.line}">
        <span class="where">${w.line}</span><span>${w.msg}</span>
-     </button>`).join("");
-  box.querySelectorAll(".issue").forEach((b) =>
+     </button>`).join("") + projHtml;
+  box.querySelectorAll("button.issue").forEach((b) =>
     b.addEventListener("click", () => gotoLine(+b.dataset.line)));
 }
 
@@ -1142,6 +1280,18 @@ function renderOutline() {
 }
 
 function renderCast() {
+  const ro = !!local.project;
+  $("btn-addcast").hidden = $("cast-hint").hidden = ro;
+  $("cast-local").hidden = !ro;
+  if (ro) {
+    const sp = local.project.speakers;
+    $("castlist").innerHTML = sp.length ? sp.map((s) => `
+      <div class="castrow ro">
+        <code>${esc(s.key)}</code><span>${esc(s.name || "")}</span>
+        <span class="swatchdot" style="background:${hexOk(s.colour || "") ? s.colour : NO_COLOUR}" title="${esc(s.colour || "")}"></span>
+      </div>`).join("") : '<p class="hint">No <code>SpeakerCatalogue</code> asset was found in the project.</p>';
+    return;
+  }
   $("castlist").innerHTML = cast.map((c, i) => `
     <div class="castrow">
       <input type="text" value="${esc(c.key)}" data-i="${i}" data-f="key" aria-label="Speaker key">
@@ -1335,7 +1485,7 @@ const stage = {
 };
 
 const colourOf = (who) => {
-  const e = cast.find((c) => c.key.toLowerCase() === who.toLowerCase());
+  const e = castList().find((c) => c.key.toLowerCase() === who.toLowerCase());
   return e ? e.colour : null;
 };
 const actorOf = (key) => stage.actors.get(key.toLowerCase());
@@ -1535,6 +1685,7 @@ function showLine(l) {
     if (st.color) s.push(`color:${st.color}`);
     if (st.bold) s.push("font-weight:700");
     if (st.italic) s.push("font-style:italic");
+    if (st.small) s.push("font-size:40%;opacity:.6");
 
     // Spaces stay display:inline so the line can still wrap at them — an inline-block holding a
     // space is not a break opportunity, and a long line would run straight off the side of the box.
@@ -1878,8 +2029,16 @@ function gotoLine(n, el = srcEl) {
   if (el === srcEl) paint();
 }
 
+// Local mode with no file open: the editor is read-only, and buttons that write to it say why.
+function locked() {
+  if (!srcEl.readOnly) return false;
+  toast("Open a file from the Files list first.");
+  return true;
+}
+
 function insertAt(text, caretBack) {
-  commitNow();                    // close any typing burst so it undoes separately from this
+  if (locked()) return;
+  commitNow();                   // close any typing burst so it undoes separately from this
   const s = srcEl.selectionStart, e = srcEl.selectionEnd;
   srcEl.value = srcEl.value.slice(0, s) + text + srcEl.value.slice(e);
   const p = s + text.length - (caretBack || 0);
@@ -1890,6 +2049,7 @@ function insertAt(text, caretBack) {
 }
 
 function wrapSelection(open, close) {
+  if (locked()) return;
   commitNow();
   const s = srcEl.selectionStart;
   let e = srcEl.selectionEnd;
@@ -1920,6 +2080,7 @@ function toggleWrap(open, close) {
     from = s - open.length; to = e + close.length; inner = sel;
   }
   if (from < 0) return wrapSelection(open, close);
+  if (locked()) return;
 
   commitNow();
   srcEl.value = v.slice(0, from) + inner + v.slice(to);
@@ -2237,10 +2398,12 @@ function refreshExport() {
 /* ------------------------------------------------------------ persistence */
 const KEY = "tenpaces.dialogue.desk.v1";
 function save() {
+  if (local.active) syncDoc(local.active);
   try {
-    localStorage.setItem(KEY, JSON.stringify({
-      src: srcEl.value, cast, id: $("fid").value, colour, recents, pauseProfiles, pauseActive
-    }));
+    const d = { cast, colour, recents, pauseProfiles, pauseActive };
+    // In local mode the script lives in project files, with per-file drafts (syncDoc).
+    if (!local.on) Object.assign(d, { src: srcEl.value, id: $("fid").value });
+    localStorage.setItem(KEY, JSON.stringify(d));
   } catch (e) { /* private window, blocked storage — drafts just don't persist */ }
 }
 function load() {
@@ -2270,18 +2433,23 @@ function load() {
 /* ------------------------------------------------------------ wiring */
 function recompute() {
   conv = parseConversation(srcEl.value);
-  issues = validate(conv, cast);
+  issues = validate(conv, castList(), !!local.project);
+  if (local.project && local.active)
+    issues = issues.concat(validateProject(conv, local.project, local.active)).sort((a, b) => a.line - b.line);
   paint(); renderIssues(); renderOutline();
   if (!$("tab-export").hidden) refreshExport();
   save();
 }
 
-srcEl.addEventListener("input", () => { noteEdit(false); recompute(); });
+srcEl.addEventListener("input", () => { noteEdit(false); recompute(); acUpdate(); });
 srcEl.addEventListener("scroll", () => {
   hlEl.scrollTop = srcEl.scrollTop; hlEl.scrollLeft = srcEl.scrollLeft;
   gutEl.scrollTop = srcEl.scrollTop;
+  acHide();
 });
+srcEl.addEventListener("click", () => acHide());
 srcEl.addEventListener("keydown", (e) => {
+  if (acKeys(e)) return;
   if (historyKeys(e)) return;     // ours runs; the native stack is suppressed
   if (e.key === "Tab") { e.preventDefault(); insertAt("    "); }
   if (e.ctrlKey || e.metaKey) {
@@ -2290,7 +2458,7 @@ srcEl.addEventListener("keydown", (e) => {
     else if (k === "enter") { e.preventDefault(); playFromCursor(); }
   }
 });
-srcEl.addEventListener("blur", () => commitNow());   // never leave a burst uncommitted
+srcEl.addEventListener("blur", () => { commitNow(); acHide(); });   // never leave a burst uncommitted
 $("fid").addEventListener("input", () => { refreshExport(); save(); });
 
 $("btn-play").addEventListener("click", () => startPlay());
@@ -2300,7 +2468,8 @@ $("btn-skip").addEventListener("click", () => (stage.waiting ? null : advance())
 $("btn-undo").addEventListener("click", undo);
 $("btn-redo").addEventListener("click", redo);
 $("btn-sample").addEventListener("click", () => {
-  commitNow();                    // loading over a draft is undoable — it would otherwise be
+  if (locked()) return;
+  commitNow();                   // loading over a draft is undoable — it would otherwise be
   srcEl.value = SAMPLE;           // the one click that can destroy an afternoon's work
   $("fid").value = "sheriff_intro";
   noteEdit(true);
@@ -2313,6 +2482,7 @@ $("file-open").addEventListener("change", async (e) => {
   e.target.value = "";            // lets the same file be opened again
   if (!file) return;
   const text = await file.text();
+  if (locked()) return;
   commitNow();
   srcEl.value = text.replace(/\r\n?/g, "\n");
   $("fid").value = file.name.replace(/\.txt$/i, "");
@@ -2343,6 +2513,12 @@ $("btn-copy").addEventListener("click", async () => {
 });
 
 document.addEventListener("keydown", (e) => {
+  if (askEl.classList.contains("open")) {
+    if (e.key === "Escape") askDone(null);
+    else if (e.key === "Enter" && e.target.tagName !== "BUTTON") { e.preventDefault(); askDone(askPrimary); }
+    return;
+  }
+  if (local.on && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); saveActive(); return; }
   // Undo works from anywhere — a writer who just clicked a swatch is not focused on the
   // textarea and still expects Ctrl+Z to take back their last edit. The textarea has its own
   // handler, so skip it here to avoid running twice.
@@ -2410,9 +2586,9 @@ $("btn-import-cancel").addEventListener("click", () => {
 $("btn-import-submit").addEventListener("click", () => {
   clearTimeout(importTimer);
   renderImportPreview();            // in case a paste is still waiting on the delay
-  if (!importResult.text) return;
+  if (!importResult.text || locked()) return;
 
-  commitNow();                      // one undo step brings the old script back
+  commitNow();                     // one undo step brings the old script back
   srcEl.value = importResult.text;
   noteEdit(true);
   recompute();
@@ -2463,7 +2639,7 @@ function renderManual() {
       return `<div class="ex">${code}<div class="exbar">
         <button class="primary" data-play="${n}">▶ Play</button>
         <button data-copy="${n}">Copy into script</button></div></div>`;
-    const said = validate(parseConversation(p.ex), cast).map((w) => `<div>${w.msg}</div>`).join("");
+    const said = validate(parseConversation(p.ex), castList()).map((w) => `<div>${w.msg}</div>`).join("");
     return `<div class="ex bad"><div class="exlabel">Mistake</div>${code}
       <div class="verdict"><b>Checks says</b>${said}</div></div>`;
   };
@@ -2506,6 +2682,550 @@ $("btn-manual").addEventListener("click", () => openManual($("manual").hidden));
 $("btn-manual-close").addEventListener("click", () => openManual(false));
 $("btn-syntax-manual").addEventListener("click", () => openManual(true));
 
+/* ------------------------------------------------------------ local mode
+   When the Dialogue Desk server answers, the page reads and writes the project's dialogue files.
+   Spec: the game's Docs/dialogue-editor-local-spec.md (the API is its §3.1). */
+const DRAFT = "tenpaces.dialogue.desk.draft:";     // + path: unsaved edits of that file
+const TABS = "tenpaces.dialogue.desk.tabs";
+const SERVER_GONE = "The Dialogue Desk server is not answering. Is its window still open?";
+
+async function api(method, url, body) {
+  try {
+    const r = await fetch(url, body === undefined ? { method } :
+      { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    return { ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) };
+  } catch (e) { return { ok: false, status: 0, data: { message: SERVER_GONE } }; }
+}
+const q = encodeURIComponent;
+const lf = (t) => t.replace(/^﻿/, "").replace(/\r\n?/g, "\n");   // as the textarea holds it
+const idOfPath = (p) => p.split("/").pop().replace(/\.txt$/i, "");
+const dirOf = (p) => (p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "");
+const join = (dir, name) => (dir ? dir + "/" + name : name);
+const isDirty = (d) => d.text !== d.disk;
+const isFolder = (p) => local.folders.includes(p);
+const target = () => local.sel || local.active;
+const selDir = () => (!local.sel ? "" : isFolder(local.sel) ? local.sel : dirOf(local.sel));
+
+async function detectLocal() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  if ((await api("GET", "/api/ping")).data.app !== "dialogue-desk") return;
+  local.on = true;
+  document.querySelector(".main").classList.add("local");
+  $("filepane").hidden = $("filetabs").hidden = $("btn-save").hidden = false;
+  $("fid").readOnly = true;
+  $("fid").title = "Rename the file from the Files list";
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(TABS)) || {}; } catch (e) { /* none saved */ }
+  showDoc(null);
+  await Promise.all([loadTree(), loadProject()]);
+  for (const p of saved.open || []) await openFile(p, false);
+  local.ready = true;
+  showDoc(local.docs.has(saved.active) ? saved.active : local.open[0] || null);
+  listen();
+}
+
+async function loadTree() {
+  const r = await api("GET", "/api/tree");
+  if (r.ok) { local.tree = r.data; renderFiles(); }
+}
+
+async function loadProject() {
+  const r = await api("GET", "/api/project");
+  local.project = r.ok ? r.data : null;
+  renderCast(); renderFiles(); recompute();
+}
+
+// Swaps the editor to `path` (null: no file), keeping each file's text, undo history and cursor.
+function showDoc(path) {
+  commitNow();
+  const cur = local.docs.get(local.active);
+  if (cur) cur.hist = { undo: undoStack.splice(0), redo: redoStack.splice(0), sel: [srcEl.selectionStart, srcEl.selectionEnd, srcEl.scrollTop] };
+  else undoStack.length = redoStack.length = 0;
+
+  local.active = path;
+  const d = local.docs.get(path);
+  srcEl.value = d ? d.text : "";
+  srcEl.readOnly = !d;
+  srcEl.placeholder = d ? "" : "Open a file from the Files list, or make a new one.";
+  $("fid").value = d ? idOfPath(path) : "";
+  if (d && d.hist) {
+    undoStack.push(...d.hist.undo); redoStack.push(...d.hist.redo);
+    srcEl.setSelectionRange(d.hist.sel[0], d.hist.sel[1]);
+    srcEl.scrollTop = d.hist.sel[2];
+  }
+  committed = snapshot();
+  refreshHistoryButtons();
+  acHide(); renderBanner(); renderFiles(); recompute();
+}
+
+// Opens `path` in a tab, fetching it once, and offers a draft left unsaved by an earlier session.
+async function openFile(path, show = true) {
+  if (!local.docs.has(path)) {
+    const r = await api("GET", "/api/file?path=" + q(path));
+    if (!r.ok) return toast(r.data.message || `Could not open ${path}.`);
+    const disk = lf(r.data.text);
+    const d = { text: disk, disk, mtime: r.data.mtime, conflict: null, hist: null, dot: false };
+    let draft = null;
+    try { draft = localStorage.getItem(DRAFT + path); } catch (e) { /* no storage */ }
+    if (draft !== null && draft !== disk) {
+      const a = await ask({
+        title: "Restore unsaved edits?",
+        body: `<p><code>${esc(path)}</code> has edits from an earlier session that were never saved.</p>`,
+        buttons: [["Discard them", null], ["Restore", "restore", true]]
+      });
+      if (a && a.value) d.text = draft;      // a discarded draft is dropped once the file shows clean
+    }
+    if (local.docs.has(path)) return show && showDoc(path);   // opened meanwhile
+    local.docs.set(path, d);
+    local.open.push(path);
+  }
+  if (show) showDoc(path);
+}
+
+// Records the editor's text on its doc and keeps the draft: stored while unsaved, dropped once clean.
+function syncDoc(path) {
+  const d = local.docs.get(path);
+  if (path === local.active) d.text = srcEl.value;
+  try {
+    if (isDirty(d)) localStorage.setItem(DRAFT + path, d.text);
+    else localStorage.removeItem(DRAFT + path);
+  } catch (e) { /* no storage */ }
+  if (d.dot !== isDirty(d)) { d.dot = isDirty(d); renderFiles(); }
+}
+
+const saveActive = () => (local.active ? saveFile(local.active) : toast("No file is open."));
+
+// Writes a doc to disk. A 409 "stale" means it changed outside: ask before overwriting. True once saved.
+async function saveFile(path) {
+  const d = local.docs.get(path);
+  const text = d.text;
+  let r = await api("PUT", "/api/file", { path, text, baseMtime: d.mtime });
+  if (r.status === 409 && r.data.error === "stale") {
+    const a = await ask({
+      title: "Changed on disk",
+      body: `<p><code>${esc(path)}</code> was changed outside the Desk since you opened it.</p>
+             <p>Overwrite it with your version?</p>`,
+      buttons: [["Cancel", null], ["Overwrite", "force", true]]
+    });
+    if (!a || !a.value) { d.conflict = { text: lf(r.data.text), mtime: r.data.mtime }; renderBanner(); return false; }
+    r = await api("PUT", "/api/file", { path, text, baseMtime: d.mtime, force: true });
+  }
+  if (!r.ok) { toast(r.data.message || `Could not save ${path}.`); return false; }
+  d.disk = text; d.mtime = r.data.mtime; d.conflict = null;
+  syncDoc(path); renderBanner();
+  toast(`Saved ${idOfPath(path)}.`);
+  return true;
+}
+
+async function closeFile(path, discard) {
+  const d = local.docs.get(path);
+  if (!d) return;
+  if (!discard && isDirty(d)) {
+    const a = await ask({
+      title: "Close without saving?",
+      body: `<p><code>${esc(path)}</code> has unsaved edits.</p>`,
+      buttons: [["Cancel", null], ["Discard edits", "discard"], ["Save", "save", true]]
+    });
+    if (!a || !a.value || (a.value === "save" && !(await saveFile(path)))) return;
+  }
+  const i = local.open.indexOf(path);
+  local.open.splice(i, 1);
+  if (path === local.active) showDoc(local.open[Math.min(i, local.open.length - 1)] || null);
+  local.docs.delete(path);
+  try { localStorage.removeItem(DRAFT + path); } catch (e) { /* no storage */ }
+  renderFiles();
+}
+
+/* Outside changes. The server also reports its own writes, so an mtime we already hold is ignored. */
+function listen() {
+  const es = new EventSource("/api/events");
+  es.addEventListener("files", (e) => {
+    const { paths, tree } = JSON.parse(e.data);
+    if (tree) loadTree();
+    paths.forEach(reloadFromDisk);
+  });
+  es.addEventListener("project", loadProject);
+}
+
+// A clean file reloads (one undo step); one with unsaved edits gets the banner.
+async function reloadFromDisk(path) {
+  const d = local.docs.get(path);
+  if (!d) return;
+  const r = await api("GET", "/api/file?path=" + q(path));
+  if (!r.ok || r.data.mtime === d.mtime || (d.conflict && d.conflict.mtime === r.data.mtime)) return;
+  const text = lf(r.data.text);
+  if (isDirty(d) && text !== d.text) { d.conflict = { text, mtime: r.data.mtime }; return renderBanner(); }
+  d.disk = text; d.mtime = r.data.mtime;
+  if (path !== local.active) { d.text = text; d.hist = null; return renderFiles(); }
+  commitNow();
+  const s = srcEl.selectionStart;
+  srcEl.value = text;
+  srcEl.setSelectionRange(s, s);
+  noteEdit(true); recompute();
+}
+
+function renderBanner() {
+  const d = local.docs.get(local.active);
+  $("banner").hidden = !(d && d.conflict);
+}
+$("btn-keep-mine").addEventListener("click", () => {
+  const d = local.docs.get(local.active);
+  d.disk = d.conflict.text; d.mtime = d.conflict.mtime; d.conflict = null;   // the next save overwrites it
+  renderBanner(); syncDoc(local.active);
+});
+$("btn-load-disk").addEventListener("click", () => {
+  const d = local.docs.get(local.active), c = d.conflict;
+  d.disk = c.text; d.mtime = c.mtime; d.conflict = null;
+  commitNow();
+  srcEl.value = c.text;
+  noteEdit(true); recompute(); renderBanner();
+  toast("Loaded the disk version. Ctrl+Z brings yours back.");
+});
+
+/* ------------------------------------------------------------ file browser */
+function renderFiles() {
+  if (!local.on) return;
+  const { folders, files } = local.tree;
+  const all = new Set(folders);       // every ancestor too, in case the server lists leaves only
+  folders.concat(files.map((f) => f.path)).forEach((p) => { for (let d = dirOf(p); d; d = dirOf(d)) all.add(d); });
+  local.folders = [...all].sort((a, b) => a.localeCompare(b));
+  const dups = new Set(local.project ? local.project.ids.filter((e) => e.paths.length > 1).flatMap((e) => e.paths) : []);
+
+  const item = (path, kind, depth) => {
+    const d = local.docs.get(path);
+    const cls = ["titem", kind, path === local.sel ? "sel" : "", path === local.active ? "active" : "", dups.has(path) ? "dup" : ""];
+    const name = path.split("/").pop();
+    return `<div class="${cls.join(" ")}" data-path="${esc(path)}" data-kind="${kind}" draggable="true" role="treeitem"` +
+      ` style="padding-left:${10 + depth * 14}px"${dups.has(path) ? ' title="Another file has this ID"' : ""}>` +
+      `<span class="tw">${kind === "folder" ? (local.collapsed.has(path) ? "▸" : "▾") : ""}</span>` +
+      `<span class="tname">${esc(kind === "file" ? name.replace(/\.txt$/i, "") : name)}</span>` +
+      `${d && isDirty(d) ? '<span class="dot" title="Unsaved"></span>' : ""}</div>`;
+  };
+  const walk = (dir, depth) =>
+    local.folders.filter((f) => dirOf(f) === dir).map((f) =>
+      item(f, "folder", depth) + (local.collapsed.has(f) ? "" : walk(f, depth + 1))).join("") +
+    files.filter((f) => dirOf(f.path) === dir).sort((a, b) => a.path.localeCompare(b.path))
+      .map((f) => item(f.path, "file", depth)).join("");
+  $("tree").innerHTML = walk("", 0);
+  $("stat-files").textContent = `${files.length} files`;
+
+  $("filetabs").innerHTML = local.open.map((p) =>
+    `<button class="ftab" role="tab" aria-selected="${p === local.active}" data-path="${esc(p)}" title="${esc(p)}">` +
+    `${esc(idOfPath(p))}${isDirty(local.docs.get(p)) ? '<span class="dot" title="Unsaved"></span>' : ""}` +
+    `<span class="x" data-close="${esc(p)}" title="Close">✕</span></button>`).join("") ||
+    '<span class="ftnone">No file open</span>';
+  const d = local.docs.get(local.active);
+  $("btn-save").disabled = !(d && isDirty(d));
+  // Not while the last session's tabs are still reopening, or leaving then would forget them.
+  if (local.ready) try { localStorage.setItem(TABS, JSON.stringify({ open: local.open, active: local.active })); } catch (e) { /* no storage */ }
+}
+
+$("tree").addEventListener("click", (e) => {
+  const it = e.target.closest(".titem");
+  local.sel = it ? it.dataset.path : null;
+  $("tree").focus();
+  if (it && it.dataset.kind === "folder") {
+    if (!local.collapsed.delete(local.sel)) local.collapsed.add(local.sel);
+  } else if (it) return openFile(local.sel);
+  renderFiles();
+});
+$("tree").addEventListener("keydown", (e) => {
+  if (e.key === "F2") { e.preventDefault(); renameTarget(); }
+  else if (e.key === "Delete") { e.preventDefault(); deleteTarget(); }
+  else if (e.key === "Enter" && local.sel && !isFolder(local.sel)) openFile(local.sel);
+});
+
+// Drag a file or folder onto a folder (or a file in it), or onto empty space for the top level.
+const clearDrop = () => document.querySelectorAll(".drop").forEach((x) => x.classList.remove("drop"));
+$("tree").addEventListener("dragstart", (e) => {
+  local.drag = e.target.closest(".titem").dataset.path;
+  e.dataTransfer.setData("text/plain", local.drag);
+});
+$("tree").addEventListener("dragover", (e) => {
+  if (!local.drag) return;
+  e.preventDefault();
+  clearDrop();
+  const it = e.target.closest(".titem");
+  (it ? (isFolder(it.dataset.path) ? it : null) : $("tree"))?.classList.add("drop");
+});
+$("tree").addEventListener("drop", (e) => {
+  e.preventDefault();
+  const it = e.target.closest(".titem"), from = local.drag;
+  clearDrop(); local.drag = null;
+  if (from) moveInto(from, it ? (isFolder(it.dataset.path) ? it.dataset.path : dirOf(it.dataset.path)) : "");
+});
+$("tree").addEventListener("dragend", () => { clearDrop(); local.drag = null; });
+
+$("filetabs").addEventListener("click", (e) => {
+  const x = e.target.closest("[data-close]"), t = e.target.closest(".ftab");
+  if (x) closeFile(x.dataset.close);
+  else if (t && t.dataset.path !== local.active) showDoc(t.dataset.path);
+});
+
+/* ------------------------------------------------------------ file operations */
+// Shows a server refusal in plain words.
+function fail(r) {
+  const e = r.data.error;
+  const body =
+    e === "id-taken" ? `<p>That ID is taken by <code>${esc(r.data.path)}</code>. A file's name is its ID, and IDs must be unique across every folder.</p>`
+    : e === "referenced" ? `<p>These configs or scenes still point at it. Change them in Unity first:</p>${refList(r.data.refs)}`
+    : e === "refs" ? `<p>Other files refer to it:</p>${refList(r.data.refs)}`
+    : e === "not-empty" ? "<p>The folder isn't empty. Move or delete its files first.</p>"
+    : `<p>${esc(r.data.message || "The server refused that.")}</p>`;
+  return ask({ title: "Can't do that", body, buttons: [["OK", null, true]] });
+}
+
+const refList = (refs) => `<div class="reflist">${(refs || []).map((x) =>
+  `<div title="${esc(x.text || "")}"><b>${esc(x.file)}:${x.line}</b>${esc((x.text || "").trim())}</div>`).join("")}</div>`;
+
+// A name typed into a dialog, without .txt; null if cancelled, empty or holding a slash.
+async function askName(title, body, value) {
+  const a = await ask({ title, body, input: value, buttons: [["Cancel", null], ["OK", "ok", true]] });
+  const name = a && a.value ? a.text.trim().replace(/\.txt$/i, "") : "";
+  if (/[\\/]/.test(name)) { toast("A name can't contain / or \\."); return null; }
+  return name || null;
+}
+
+async function newFile() {
+  const dir = selDir();
+  const name = await askName("New file", `<p>In <code>${esc(dir || "Dialogue")}/</code>. The name is the conversation's ID.</p>`, "");
+  if (!name) return;
+  const r = await api("POST", "/api/file", { path: join(dir, name + ".txt"), text: "" });
+  if (!r.ok) return fail(r);
+  await loadTree();
+  local.sel = r.data.path;
+  openFile(r.data.path);
+}
+
+async function newFolder() {
+  const dir = selDir();
+  const name = await askName("New folder", `<p>In <code>${esc(dir || "Dialogue")}/</code>.</p>`, "");
+  if (!name) return;
+  const r = await api("POST", "/api/folder", { path: join(dir, name) });
+  if (!r.ok) return fail(r);
+  local.sel = join(dir, name);
+  loadTree();
+}
+
+// Renaming a file changes its ID, so the references are listed and rewritten with it.
+async function renameTarget() {
+  const path = target();
+  if (!path) return toast("Select a file or folder first.");
+  const folder = isFolder(path);
+  const old = folder ? path.split("/").pop() : idOfPath(path);
+  const name = await askName(folder ? "Rename folder" : "Rename file",
+    folder ? "<p>Folders don't change any ID.</p>" : "<p>The name is the conversation's ID.</p>", old);
+  if (!name || name === old) return;
+  const to = join(dirOf(path), folder ? name : name + ".txt");
+  if (folder) return move(path, to, false);
+
+  const r = await api("GET", "/api/refs?id=" + q(old));
+  if (!r.ok) return fail(r);
+  const refs = r.data.refs || [];
+  const scenes = [...new Set(refs.filter((x) => /\.unity$/i.test(x.file)).map((x) => x.file))];
+  const a = await ask({
+    title: `Rename ${old} to ${name}`,
+    body: (refs.length ? `<p>These refer to <code>${esc(old)}</code> and will be updated:</p>${refList(refs)}`
+                       : `<p>Nothing else refers to <code>${esc(old)}</code>.</p>`) +
+      (scenes.length ? `<p class="askwarn">Save and close ${scenes.map((s) => `<code>${esc(s)}</code>`).join(", ")} in Unity first,
+        or Unity will report the file changed underneath it.</p>` : "") +
+      `<p>Existing saves keep <code>seen:${esc(old)}</code>, so in those saves this conversation counts as unplayed.</p>`,
+    buttons: [["Cancel", null], [refs.length ? `Rename and update ${refs.length}` : "Rename", "ok", true]]
+  });
+  if (a && a.value) move(path, to, true);
+}
+
+async function moveTarget() {
+  const path = target();
+  if (!path) return toast("Select a file or folder first.");
+  const dirs = [""].concat(local.folders).filter((f) => f !== dirOf(path) && f !== path && !f.startsWith(path + "/"));
+  if (!dirs.length) return toast("There is no other folder to move it to.");
+  const a = await ask({
+    title: `Move ${path.split("/").pop()}`,
+    body: "<p>Moving changes no ID, so nothing else needs updating.</p>",
+    options: dirs.map((f) => [f, f || "Dialogue (top level)"]),
+    buttons: [["Cancel", null], ["Move", "ok", true]]
+  });
+  if (a && a.value) moveInto(path, a.text);
+}
+
+function moveInto(from, dir) {
+  if (dirOf(from) === dir || dir === from || dir.startsWith(from + "/")) return;
+  move(from, join(dir, from.split("/").pop()), false);
+}
+
+async function move(from, to, rewriteRefs) {
+  const r = await api("POST", "/api/move", { from, to, rewriteRefs });
+  if (!r.ok) return fail(r);
+  rekey(from, r.data.path || to);
+  local.open.forEach(reloadFromDisk);     // a rewrite's events may have raced the rekey
+  const n = (r.data.rewritten || []).length;
+  toast(n ? `Done. Updated references in ${n} file${n === 1 ? "" : "s"}.` : "Done.");
+  loadTree();
+}
+
+// After a move, open files, their drafts and the selection follow to the new path.
+function rekey(from, to) {
+  const moved = (p) => (p && (p === from || p.startsWith(from + "/")) ? to + p.slice(from.length) : p);
+  local.docs.forEach((_, p) => {
+    try {
+      const t = localStorage.getItem(DRAFT + p);
+      if (t !== null && moved(p) !== p) { localStorage.removeItem(DRAFT + p); localStorage.setItem(DRAFT + moved(p), t); }
+    } catch (e) { /* no storage */ }
+  });
+  local.docs = new Map([...local.docs].map(([p, d]) => [moved(p), d]));
+  local.open = local.open.map(moved);
+  local.active = moved(local.active);
+  local.sel = moved(local.sel);
+  local.collapsed = new Set([...local.collapsed].map(moved));
+  $("fid").value = local.active ? idOfPath(local.active) : "";
+  renderFiles(); recompute();
+}
+
+async function deleteTarget() {
+  const path = target();
+  if (!path) return toast("Select a file or folder first.");
+  const folder = isFolder(path);
+  const a = await ask({
+    title: `Delete ${folder ? path.split("/").pop() : idOfPath(path)}?`,
+    body: folder ? "<p>Only an empty folder can be deleted.</p>"
+                 : `<p>Deletes <code>${esc(path)}</code> and its <code>.meta</code>. Only git can bring it back.</p>`,
+    buttons: [["Cancel", null], ["Delete", "ok", true]]
+  });
+  if (!a || !a.value) return;
+  const r = await api("DELETE", `/api/${folder ? "folder" : "file"}?path=` + q(path));
+  if (!r.ok) return fail(r);
+  closeFile(path, true);
+  local.sel = null;
+  loadTree();
+}
+
+$("btn-save").addEventListener("click", saveActive);
+$("btn-newfile").addEventListener("click", newFile);
+$("btn-newfolder").addEventListener("click", newFolder);
+$("btn-rename").addEventListener("click", renameTarget);
+$("btn-move").addEventListener("click", moveTarget);
+$("btn-delete").addEventListener("click", deleteTarget);
+window.addEventListener("beforeunload", (e) => {
+  if ([...local.docs.values()].some(isDirty)) { e.preventDefault(); e.returnValue = ""; }
+});
+
+/* ------------------------------------------------------------ ask
+   A small dialog. Resolves {value, text} for the button pressed (text: the input or folder picked),
+   or null on Esc. Buttons are [label, value, primary]. */
+const askEl = $("ask-modal");
+let askDone = null, askPrimary = null;
+
+function ask({ title, body, input, options, buttons }) {
+  if (askDone) askDone(null);
+  $("ask-title").textContent = title;
+  $("ask-body").innerHTML = body || "";
+  const box = $("ask-input"), sel = $("ask-select");
+  box.hidden = input === undefined;
+  box.value = input || "";
+  sel.hidden = !options;
+  sel.innerHTML = (options || []).map(([v, label]) => `<option value="${esc(v)}">${esc(label)}</option>`).join("");
+  askPrimary = buttons.findIndex((b) => b[2]);
+  $("ask-actions").innerHTML = buttons.map(([label, , primary], i) =>
+    `<button data-i="${i}"${primary ? ' class="primary"' : ' class="ghost"'}>${esc(label)}</button>`).join("");
+  askEl.classList.add("open");
+  if (input !== undefined) { box.focus(); box.select(); }
+  else (options ? sel : $("ask-actions").querySelector(".primary")).focus();
+  return new Promise((resolve) => {
+    askDone = (i) => {
+      askEl.classList.remove("open");
+      askDone = null;
+      resolve(i === null || i < 0 ? null : { value: buttons[i][1], text: options ? sel.value : box.value });
+    };
+  });
+}
+$("ask-actions").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-i]");
+  if (b && askDone) askDone(+b.dataset.i);
+});
+
+/* ------------------------------------------------------------ autocomplete (local mode)
+   Speakers at the start of a line, tags after @tag / @untag and in gates, IDs after "seen:". */
+const AC_MAX = 8;
+const ac = { items: [], i: 0, from: 0, close: "" };
+
+// The word before the cursor and what could finish it; null where nothing applies.
+function acContext() {
+  const v = srcEl.value, s = srcEl.selectionStart, p = local.project;
+  const before = v.slice(v.lastIndexOf("\n", s - 1) + 1, s);
+  let m;
+  if ((m = before.match(/^\s*>\s*\[!?([^\]\s]*)$/)))
+    return { word: m[1], list: knownTags().concat(p.ids.map((e) => SEEN_PREFIX + e.id)), close: "] " };
+  if ((m = before.match(/^\s*@(?:un)?tag\s+(\S*)$/i))) return { word: m[1], list: knownTags(), close: "" };
+  if ((m = before.match(/^\s*([^\s:#>@~\/\[<][^:]*)$/)) && v[s] !== ":")
+    return { word: m[1], list: castList().map((c) => c.key), close: ": " };
+  return null;
+}
+
+const knownTags = () => [...new Set(local.project.tagsSet.concat(local.project.tagsRead).map((t) => t.tag)
+  .concat(conv.nodes.flatMap((nd) => nd.tags)))].filter((t) => !t.toLowerCase().startsWith(SEEN_PREFIX));
+
+function acUpdate() {
+  const c = local.project && srcEl.selectionStart === srcEl.selectionEnd && acContext();
+  const w = c ? c.word.toLowerCase() : "";
+  ac.items = !c || (!w && c.close === ": ") ? [] : [...new Set(c.list)]
+    .filter((x) => x.toLowerCase().startsWith(w) && x.toLowerCase() !== w).sort().slice(0, AC_MAX);
+  const box = $("complete");
+  box.hidden = !ac.items.length;
+  if (!ac.items.length) return;
+  Object.assign(ac, { i: 0, from: srcEl.selectionStart - c.word.length, close: c.close });
+  box.innerHTML = ac.items.map((x, i) => `<div role="option" data-i="${i}" aria-selected="${i === 0}">${esc(x)}</div>`).join("");
+  const at = caretXY(), h = box.offsetHeight;
+  box.style.left = at.x + "px";
+  box.style.top = (at.y + h > srcEl.clientHeight ? at.top - h : at.y) + "px";   // above the line near the bottom
+}
+
+const acHide = () => { $("complete").hidden = true; ac.items = []; };
+
+// The caret's position in .codebox, measured on a hidden copy of the text styled like the textarea.
+function caretXY() {
+  const m = document.createElement("div");
+  m.className = "code-shared";
+  m.style.cssText = `position:absolute;left:0;top:0;visibility:hidden;width:${srcEl.clientWidth}px`;
+  m.textContent = srcEl.value.slice(0, srcEl.selectionStart);
+  const mark = m.appendChild(document.createElement("span"));
+  mark.textContent = "​";
+  srcEl.parentNode.appendChild(m);
+  const top = mark.offsetTop - srcEl.scrollTop;
+  const xy = { x: mark.offsetLeft - srcEl.scrollLeft, y: top + mark.offsetHeight, top };
+  m.remove();
+  return xy;
+}
+
+function acAccept(i) {
+  const v = srcEl.value, s = srcEl.selectionStart;
+  const text = ac.items[i] + (v.slice(s).startsWith(ac.close.trim()) ? "" : ac.close);
+  acHide();
+  commitNow();
+  srcEl.value = v.slice(0, ac.from) + text + v.slice(s);
+  srcEl.setSelectionRange(ac.from + text.length, ac.from + text.length);
+  noteEdit(true); recompute();
+}
+
+// Arrows pick, Enter or Tab take, Esc closes. Cursor moves close it too. True if the key was used.
+function acKeys(e) {
+  if ($("complete").hidden) return false;
+  const n = ac.items.length;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    ac.i = (ac.i + (e.key === "ArrowDown" ? 1 : n - 1)) % n;
+    $("complete").querySelectorAll("[data-i]").forEach((d) => d.setAttribute("aria-selected", String(+d.dataset.i === ac.i)));
+  } else if (e.key === "Enter" || e.key === "Tab") acAccept(ac.i);
+  else if (e.key === "Escape") acHide();
+  else { if (/^(ArrowLeft|ArrowRight|Home|End|PageUp|PageDown)$/.test(e.key)) acHide(); return false; }
+  e.preventDefault();
+  return true;
+}
+$("complete").addEventListener("mousedown", (e) => {
+  e.preventDefault();               // keeps focus in the script
+  const d = e.target.closest("[data-i]");
+  if (d) acAccept(+d.dataset.i);
+});
+
 if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) effectsOn = false;
 
 if (!load()) srcEl.value = SAMPLE;
@@ -2516,5 +3236,6 @@ renderColour();
 renderPausePanel();
 recompute();
 requestAnimationFrame(frame);
+detectLocal();
 </script>
 

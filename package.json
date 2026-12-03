@@ -2,7 +2,12 @@
   "name": "unity-dialogue-tool",
   "private": true,
   "description": "Ten Paces Dialogue Desk: browser tool for writing Unity dialogue scripts.",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "start": "node server.js",
+    "build": "node scripts/build.js"
   }
 }

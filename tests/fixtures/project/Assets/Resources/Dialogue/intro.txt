@@ -1,0 +1,6 @@
+// The opening talk.
+@tag met_sheriff
+SHERIFF: Hold it.
+> [seen:outro] Back again? -> END
+> [!knows_secret] Ask about the mine -> END
+> Leave -> END

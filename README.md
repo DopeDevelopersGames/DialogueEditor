@@ -3,14 +3,32 @@
 A single web page for writing and checking dialogue scripts for the Ten Paces game.
 You paste or type a script, the page checks it for mistakes, and you can preview the scene before it goes into Unity.
 
-## Quick start
+## Quick start: in the game project (local mode)
+
+The game repo carries the editor at `Tools/DialogueEditor/`. It opens the project's dialogue files in `Assets/Resources/Dialogue/` and saves to them directly (Ctrl+S or **Save**). No install needed.
+
+**Windows**
+1. `git pull`, with the editor closed: a running exe is locked and the pull fails if it updates the exe.
+2. Double-click `Tools/DialogueEditor/DialogueEditor.exe`. A console window opens and the editor opens in the browser.
+3. The first time only, SmartScreen blocks the unsigned exe: **More info → Run anyway**.
+4. To stop it, close the console window.
+
+**Linux**
+1. `git pull`.
+2. From the project folder, run `./Tools/DialogueEditor/DialogueEditor` (or double-click it, if the file manager allows that). The editor opens in the browser.
+3. To stop it, press Ctrl+C in that terminal.
+
+If the browser tab gets closed, the editor keeps running. Reopen http://localhost:5170, or start it again.
+It finds the project by walking up from its own folder; `--project <path>` and `--port <n>` override.
+
+## Quick start: hosted copy
 
 1. Open `dialogue-editor.html` in a browser (double-click it), or use the hosted copy at https://dopedevelopersgames.github.io/DialogueEditor/. No install needed.
 2. Write a script in the left pane, or press **Load example** to see one.
 3. Fix anything listed in the **Issues** tab, then press **Play scene** to preview it.
 4. Press **Download .txt** and put the file in the game at `Assets/Resources/Dialogue/`.
 
-Your work is saved automatically in the browser. It is only on this computer and this browser.
+Here your work is saved automatically in the browser. It is only on this computer and this browser.
 
 ## What you can do
 
@@ -61,6 +79,10 @@ index.html             forwards GitHub Pages' root URL to dialogue-editor.html
 .nojekyll              tells GitHub Pages to serve files as-is
 dialogue-core.js       the logic: parser, validator, converter. No page code, so it can be tested
 dialogue-manual.js     the Manual: entries and examples, as data
+server.js              local mode: serves the page and owns all disk access (Node built-ins only)
+sea-config.json        what goes into the packaged binary
+scripts/build.js       packages the binary for the current OS into dist/
+.github/workflows/     release.yml builds both binaries on a v* tag
 tests/                 automated tests (Node's built-in test runner)
   converter.test.js    "this pasted text must become this script" cases
   parser.test.js       parser and validator checks
@@ -81,12 +103,22 @@ You need [Node.js](https://nodejs.org) (no other install).
 npm test
 ```
 
+`npm start` runs the local server from source. `npm run build` packages it into `dist/` for the current OS (needs Node 20 or later; Node 25.5+ uses the built-in `--build-sea`, older ones fetch `postject` through `npx`).
+
+### Releasing
+
+1. Push the change and tag it, e.g. `git tag v1.3 && git push origin v1.3`. The Release workflow tests, builds `DialogueEditor.exe` on a Windows runner and `DialogueEditor` on a Linux runner, and attaches both to the release for that tag.
+2. In the game repo, run `Tools/update-dialogue-editor.ps1` (PowerShell, also `pwsh` on Linux). It downloads the latest release's binaries into `Tools/DialogueEditor/`.
+3. Commit and push there, as the script reminds you.
+
+A change to the script format in the game's `DialogueParser.cs` needs a matching editor release in the same change. Otherwise the editor shows false errors or misses real ones.
+
 ### Changing things safely
 
 - **A converter bug:** add a case to `CASES` in `tests/converter.test.js` first, watch it fail, then fix `dialogue-core.js`.
 - **A grammar change:** change the game's spec and C# parser first, then mirror it in `dialogue-core.js` and add a parser test. Then update its Manual entry in `dialogue-manual.js` and the Syntax tab.
 - **Comments:** keep them short, two lines at most.
-- **Don't edit the TenPaces project from here.** This tool only reads from it.
+- **Don't edit the TenPaces project from here.** Local mode writes only dialogue files, plus the references a rename rewrites (the game's `Docs/dialogue-editor-local-spec.md` §5).
 - **One change at a time**, each with passing tests, then a savepoint tag.
 
 ### Going back
@@ -106,7 +138,8 @@ To only look at an old state, use `git checkout savepoint-piece2`, then `git che
 - The speaker list and perk names are built into the tool. Loading them from the game is planned.
 - The Stage is a stand-in for the scene. It gives every named speaker a body; in the game, a speaker with no body in the scene speaks in a subtitle instead. Only `left`, `center` and `right` are known marks, and other marks get made-up positions. Poses show as names, because the tool can't see sprite sheets.
 - The page has no `<!doctype>`, so browsers run it in compatibility mode. Fixing it may shift the layout, so it is deferred.
-- Everything lives in one browser's storage: one script at a time, no sync.
+- The hosted copy keeps everything in one browser's storage: one script at a time, no sync.
+- The binaries are unsigned, so Windows SmartScreen warns on first run.
 
 ## Progress log
 
@@ -114,6 +147,7 @@ Newest first. Add an entry for every change: what changed, and why.
 
 | Date | Tag | Change | Why |
 |---|---|---|---|
+| 2026-12-03 | | Local mode packaging: `sea-config.json`, `scripts/build.js`, and a Release workflow that builds Windows and Linux binaries on a `v*` tag. Quick start leads with local mode. | The game repo ships the editor as one binary per OS, with no Node on the designer's machine |
 | 2026-11-29 | | `@wait SECONDS`: parser, checks, converter, toolbar, Syntax tab, Manual, Stage. It hides the line on screen and holds before the next step; presses are ignored meanwhile. | The game gained `@wait` |
 | 2026-11-22 | | `@exit NAME to left\|right`: parser, checks, toolbar, Syntax tab, Manual, Stage. A `[pause]` at the end of a line now holds before the next step. The preview wraps between words, not inside them. | The game gained `@exit`; a trailing pause was skipped, so a walk after it started at once; words split across lines |
 | 2026-11-22 | `savepoint-manual` | The Guide becomes a Manual: one scrolling reference, grouped by topic, each entry giving its forms, rules and examples. Contents follow the scroll. No longer opens by itself. | Writers wanted a reference to look things up in, not a step-by-step tutorial |

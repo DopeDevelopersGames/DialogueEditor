@@ -409,6 +409,7 @@ SHERIFF: Stay right there.`, true)
       `<table>
          <tr><td><kbd>Space</kbd> / <kbd>Enter</kbd></td><td>Next line on the Stage (outside the script)</td></tr>
          <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Play from the line the cursor is on</td></tr>
+         <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save the file to the project (local mode only)</td></tr>
          <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Undo</td></tr>
          <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Redo</td></tr>
          <tr><td><kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>Ctrl</kbd>+<kbd>I</kbd></td><td>Bold / italic the selection</td></tr>
@@ -425,7 +426,12 @@ SHERIFF: Stay right there.`, true)
          <li>In Unity, run <b>TenPaces &gt; Validate Dialogue</b>. It runs these checks plus those only
              the game can do, such as upgrade names.</li>
        </ol>
-       <p>Work saves in this browser only. The Cast list stays here too; the game's own list lives in Unity.</p>`
+       <p>Work saves in this browser only. The Cast list stays here too; the game's own list lives in Unity.</p>
+       <p><b>Local mode.</b> Started from the game project's <code>Tools/DialogueEditor</code>, the Desk opens
+          the project's dialogue files directly. Pick a file in the <b>Files</b> list and press <b>Save</b> or
+          <kbd>Ctrl</kbd>+<kbd>S</kbd>; there is nothing to download or copy. Renaming a file updates whatever
+          refers to it. The Cast tab then shows the game's own speakers, and Checks also looks across the whole
+          project: duplicate IDs, <code>[seen:…]</code> gates to missing files, and tags no script sets.</p>`
     ]}
   ];
 
