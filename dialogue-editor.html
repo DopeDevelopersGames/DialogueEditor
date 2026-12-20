@@ -240,6 +240,10 @@ button:disabled:hover { background: var(--surface2); border-color: var(--line); 
 .poppanel select { font-family: Barlow, sans-serif; font-weight: 600; }
 .poppanel input.bad { border-color: var(--err); color: var(--err); }
 #pausesecs { width: 70px; }
+.markpanel { width: 330px; }
+.markgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.toolbar .markgrid button { font-family: "IBM Plex Mono", monospace; font-size: 12px; }
+.markgrid .home { grid-column: 1 / -1; }
 .pausecustom .ext { font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--faint); margin-right: auto; }
 
 /* profile bar: which set of named pauses is in use */
@@ -803,8 +807,14 @@ button:disabled:hover { background: var(--surface2); border-color: var(--line); 
         </div>
         <div class="group">
           <span class="grouplabel">Staging</span>
-          <button data-snip="move" title="Walk to a mark; the next line waits until they arrive">move</button>
-          <button data-snip="enter" title="Start off screen and walk in to a mark">enter</button>
+          <div class="popwrap">
+            <button title="Walk to a mark; the next line waits until they arrive" aria-haspopup="true" aria-expanded="false">move ▾</button>
+            <div class="poppanel markpanel" data-op="move" hidden></div>
+          </div>
+          <div class="popwrap">
+            <button title="Start off screen and walk in to a mark" aria-haspopup="true" aria-expanded="false">enter ▾</button>
+            <div class="poppanel markpanel" data-op="enter" hidden></div>
+          </div>
           <button data-snip="exit" title="Walk off screen on one side">exit</button>
           <button data-snip="face">face</button>
           <button data-snip="pose" title="Hold a pose; add flash for a one-off gesture">pose</button>
@@ -1344,8 +1354,8 @@ $("tab-syntax").innerHTML = `
   <tr><td>@pose NAME bark flash</td><td>A one-off gesture: shows briefly, then settles back. Doesn't wait.</td></tr>
   <tr><td>@wait 0.5</td><td>Hides the line on screen and waits that many seconds before the next one. Presses are ignored meanwhile. <code>@wait 0</code> just hides it.</td></tr></table>
   <p class="hint">NAME is a speaker key, as on lines. Marks live in the scene and poses on the sprite
-  sheet, so neither can be checked here. The Stage knows <code>left</code>, <code>center</code> and
-  <code>right</code>; any other mark gets a stand-in position, labelled in italics. At the end of a
+  sheet, so neither can be checked here. The Stage knows the nine default marks (pick one from
+  <b>move ▾</b> or <b>enter ▾</b>); any other mark gets a stand-in position, labelled in italics. At the end of a
   scene before a duel, everyone walks home.</p>
 
   <h4>Motion — wraps a stretch of text</h4><table>
@@ -1467,8 +1477,12 @@ $("btn-colcopy").addEventListener("click", async () => {
 /* ------------------------------------------------------------ stage
    A wide shot of the scene, as DialogueRunner plays it: everyone in the file gets a body, a line
    goes in a bubble over its speaker, a thought on the subtitle. Positions are % of the wide view. */
-const MARKS = { left: 25, center: 50, right: 75 };
-const SPARE_MARKS = [40, 60, 12, 88, 33, 67, 5, 95];   // stand-ins for marks only the scene knows
+// Duel.unity's marks, left to right; also the move/enter presets.
+const MARKS = {
+  far_left: 8, outer_left: 19, left: 30, center_left: 40, center: 50,
+  center_right: 60, right: 70, outer_right: 81, far_right: 92
+};
+const SPARE_MARKS = [45, 55, 35, 65, 25, 75, 14, 86, 3, 97];   // stand-ins for marks only the scene knows
 const PLAYER_HOME = 35, HOMES = [65, 85, 15, 50];      // duel positions, then extra bodies
 const WALK_SPEED = 3 / 17.78 * 100;    // DialogueActor.walkSpeed over the wide view's width, in %/s
 const OFFSCREEN = 7;                   // how far past the edge an @enter waits, in %
@@ -1503,7 +1517,7 @@ function buildScene(startLine) {
     // Off screen at the start only if their first @enter/@exit is an @enter.
     if ((s.op === "enter" || s.op === "exit") && !entrances.has(s.actor.toLowerCase())) entrances.set(s.actor.toLowerCase(), s);
     if (s.mark && s.mark.toLowerCase() !== HOME_MARK && !marks.has(s.mark.toLowerCase()))
-      marks.set(s.mark.toLowerCase(), SPARE_MARKS[(marks.size - 3) % SPARE_MARKS.length]);
+      marks.set(s.mark.toLowerCase(), SPARE_MARKS[(marks.size - Object.keys(MARKS).length) % SPARE_MARKS.length]);
   }));
 
   stage.actors = new Map();
@@ -2095,8 +2109,9 @@ const SNIPPETS = {
   line:   () => insertAt("\nSPEAKER: \n", 1),
   choice: () => insertAt("\n> option text -> target\n", 1),
   thought: () => insertAt("\n~ \n", 1),
-  move:   () => insertAt(`\n@move ${stagedName()} to center\n`, 1),
-  enter:  () => insertAt(`\n@enter ${stagedName()} from right to center\n`, 1),
+  move:   (mark = "center") => insertAt(`\n@move ${stagedName()} to ${mark}\n`, 1),
+  // In from the nearer edge.
+  enter:  (mark = "center") => insertAt(`\n@enter ${stagedName()} from ${MARKS[mark] < 50 ? "left" : "right"} to ${mark}\n`, 1),
   exit:   () => insertAt(`\n@exit ${stagedName()} to right\n`, 1),
   face:   () => insertAt(`\n@face ${stagedName()} left\n`, 1),
   pose:   () => insertAt(`\n@pose ${stagedName()} bark flash\n`, 1),
@@ -2109,6 +2124,32 @@ const SNIPPETS = {
 
 document.querySelectorAll("[data-snip]").forEach((b) =>
   b.addEventListener("click", () => SNIPPETS[b.dataset.snip]()));
+
+// move ▾ and enter ▾: pick a mark, get the line.
+const markPanels = [...document.querySelectorAll(".markpanel")];
+const showMarkPanel = (panel, open) => {
+  panel.hidden = !open;
+  panel.previousElementSibling.setAttribute("aria-expanded", String(open));
+};
+markPanels.forEach((panel) => {
+  panel.innerHTML = `<div class="pophead">${panel.dataset.op === "move" ? "Walk to" : "Walk in to"}</div>
+    <div class="markgrid">${Object.keys(MARKS).map((m) => `<button data-mark="${m}">${m}</button>`).join("")}
+    <button class="home" data-mark="home" title="Their duel position, or their spot in the hub">home</button></div>`;
+  panel.previousElementSibling.addEventListener("click", () => {
+    const open = panel.hidden;
+    markPanels.forEach((p) => showMarkPanel(p, false));
+    showMarkPanel(panel, open);
+  });
+  panel.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-mark]");
+    if (!b) return;
+    showMarkPanel(panel, false);
+    SNIPPETS[panel.dataset.op](b.dataset.mark);
+  });
+});
+document.addEventListener("mousedown", (e) => markPanels.forEach((p) => {
+  if (!p.hidden && !p.parentElement.contains(e.target)) showMarkPanel(p, false);
+}));
 document.querySelectorAll("[data-wrap]").forEach((b) =>
   b.addEventListener("click", () => {
     const k = b.dataset.wrap;
@@ -2537,7 +2578,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (e.target !== srcEl && historyKeys(e)) return;
   if (e.target === srcEl || e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA") return;
-  if (e.target.closest("#pausewrap")) return;     // Space/Enter there press the panel's button, not Play
+  if (e.target.closest(".popwrap")) return;       // Space/Enter there press the panel's button, not Play
   if (e.code === "Space" || e.code === "Enter") { e.preventDefault(); stage.playing ? advance() : startPlay(); }
 });
 

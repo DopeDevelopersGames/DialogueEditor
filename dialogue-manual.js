@@ -311,10 +311,13 @@ SHERIFF: You hear that?
 SHERIFF: ...Me neither.`)
     ]},
 
-    { group: "Staging", title: "Marks and home", forms: ["left", "center", "right", "home"], body: [
+    { group: "Staging", title: "Marks and home", forms: ["far_left", "outer_left", "left", "center_left", "center", "center_right", "right", "outer_right", "far_right", "home"], body: [
       `<ul>
-         <li>Marks are named spots in the game scene. <code>left</code>, <code>center</code> and
-             <code>right</code> always exist; others depend on the scene, so ask whoever builds it.</li>
+         <li>Marks are named spots in the game scene. The duel scene has nine, left to right:
+             <code>far_left</code>, <code>outer_left</code>, <code>left</code>, <code>center_left</code>,
+             <code>center</code>, <code>center_right</code>, <code>right</code>, <code>outer_right</code> and
+             <code>far_right</code>. <b>move ▾</b> and <b>enter ▾</b> offer them. Others depend on the scene,
+             so ask whoever builds it.</li>
          <li><code>home</code> is a character's own spot: their duel position, or where they stand in the hub.
              Everyone starts there unless they <code>@enter</code>.</li>
          <li>A mark that doesn't exist is skipped with a warning in Unity, and the character stays put.</li>
